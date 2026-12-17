@@ -1,0 +1,407 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rubrics xmlns="http://canvas.instructure.com/xsd/cccv1p0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://canvas.instructure.com/xsd/cccv1p0 https://canvas.instructure.com/xsd/cccv1p0.xsd">
+  <rubric identifier="g060995167360266d23adb8fd3a118faa">
+    <read_only>false</read_only>
+    <title>Class Introductions Rubric</title>
+    <reusable>true</reusable>
+    <public>false</public>
+    <points_possible>10.0</points_possible>
+    <hide_score_total>false</hide_score_total>
+    <free_form_criterion_comments>false</free_form_criterion_comments>
+    <criteria>
+      <criterion>
+        <criterion_id>_a6b6</criterion_id>
+        <points>6.0</points>
+        <description>Initial Post</description>
+        <long_description></long_description>
+        <ratings>
+          <rating>
+            <description>Exemplary</description>
+            <long_description>Answers every prompt with specific details. Posted by the initial post deadline.</long_description>
+            <points>6.0</points>
+            <criterion_id>_a6b6</criterion_id>
+            <id>_a6b6_1</id>
+          </rating>
+          <rating>
+            <description>Proficient</description>
+            <long_description>Answers every prompt. Posted on time.</long_description>
+            <points>5.0</points>
+            <criterion_id>_a6b6</criterion_id>
+            <id>_a6b6_2</id>
+          </rating>
+          <rating>
+            <description>Developing</description>
+            <long_description>Answers some prompts.</long_description>
+            <points>4.0</points>
+            <criterion_id>_a6b6</criterion_id>
+            <id>_a6b6_3</id>
+          </rating>
+          <rating>
+            <description>Beginning</description>
+            <long_description>Brief post with little detail.</long_description>
+            <points>3.0</points>
+            <criterion_id>_a6b6</criterion_id>
+            <id>_a6b6_4</id>
+          </rating>
+        </ratings>
+      </criterion>
+      <criterion>
+        <criterion_id>_9c43</criterion_id>
+        <points>4.0</points>
+        <description>Replies</description>
+        <long_description></long_description>
+        <ratings>
+          <rating>
+            <description>Exemplary</description>
+            <long_description>Replies to two classmates with thoughtful, specific comments.</long_description>
+            <points>4.0</points>
+            <criterion_id>_9c43</criterion_id>
+            <id>_9c43_1</id>
+          </rating>
+          <rating>
+            <description>Proficient</description>
+            <long_description>Replies to two classmates.</long_description>
+            <points>3.0</points>
+            <criterion_id>_9c43</criterion_id>
+            <id>_9c43_2</id>
+          </rating>
+          <rating>
+            <description>Developing</description>
+            <long_description>Replies to one classmate.</long_description>
+            <points>2.0</points>
+            <criterion_id>_9c43</criterion_id>
+            <id>_9c43_3</id>
+          </rating>
+          <rating>
+            <description>Beginning</description>
+            <long_description>Replies are brief or off topic.</long_description>
+            <points>1.0</points>
+            <criterion_id>_9c43</criterion_id>
+            <id>_9c43_4</id>
+          </rating>
+        </ratings>
+      </criterion>
+    </criteria>
+  </rubric>
+  <rubric identifier="g04609a454357f1d040f345051442ebc0">
+    <read_only>false</read_only>
+    <title>Discussion Rubric (Template)</title>
+    <reusable>true</reusable>
+    <public>false</public>
+    <points_possible>20.0</points_possible>
+    <hide_score_total>false</hide_score_total>
+    <free_form_criterion_comments>false</free_form_criterion_comments>
+    <criteria>
+      <criterion>
+        <criterion_id>_66f3</criterion_id>
+        <points>12.0</points>
+        <description>Initial Post</description>
+        <long_description></long_description>
+        <ratings>
+          <rating>
+            <description>Exemplary</description>
+            <long_description>Applies module concepts with specific support from the readings.</long_description>
+            <points>12.0</points>
+            <criterion_id>_66f3</criterion_id>
+            <id>_66f3_1</id>
+          </rating>
+          <rating>
+            <description>Proficient</description>
+            <long_description>Applies module concepts with some support.</long_description>
+            <points>10.0</points>
+            <criterion_id>_66f3</criterion_id>
+            <id>_66f3_2</id>
+          </rating>
+          <rating>
+            <description>Developing</description>
+            <long_description>Mentions concepts with little support.</long_description>
+            <points>8.0</points>
+            <criterion_id>_66f3</criterion_id>
+            <id>_66f3_3</id>
+          </rating>
+          <rating>
+            <description>Beginning</description>
+            <long_description>Off topic or missing support.</long_description>
+            <points>6.0</points>
+            <criterion_id>_66f3</criterion_id>
+            <id>_66f3_4</id>
+          </rating>
+        </ratings>
+      </criterion>
+      <criterion>
+        <criterion_id>_8880</criterion_id>
+        <points>8.0</points>
+        <description>Replies</description>
+        <long_description></long_description>
+        <ratings>
+          <rating>
+            <description>Exemplary</description>
+            <long_description>Two or more replies that extend the conversation.</long_description>
+            <points>8.0</points>
+            <criterion_id>_8880</criterion_id>
+            <id>_8880_1</id>
+          </rating>
+          <rating>
+            <description>Proficient</description>
+            <long_description>Two replies with relevant comments.</long_description>
+            <points>7.0</points>
+            <criterion_id>_8880</criterion_id>
+            <id>_8880_2</id>
+          </rating>
+          <rating>
+            <description>Developing</description>
+            <long_description>One reply, or replies that only agree.</long_description>
+            <points>5.0</points>
+            <criterion_id>_8880</criterion_id>
+            <id>_8880_3</id>
+          </rating>
+          <rating>
+            <description>Beginning</description>
+            <long_description>Replies are off topic or minimal.</long_description>
+            <points>4.0</points>
+            <criterion_id>_8880</criterion_id>
+            <id>_8880_4</id>
+          </rating>
+        </ratings>
+      </criterion>
+    </criteria>
+  </rubric>
+  <rubric identifier="g7c50d369c999bc7420637c4fff9b9ee8">
+    <read_only>false</read_only>
+    <title>Assignment Rubric (Template)</title>
+    <reusable>true</reusable>
+    <public>false</public>
+    <points_possible>50.0</points_possible>
+    <hide_score_total>false</hide_score_total>
+    <free_form_criterion_comments>false</free_form_criterion_comments>
+    <criteria>
+      <criterion>
+        <criterion_id>_c425</criterion_id>
+        <points>20.0</points>
+        <description>[Criterion 1: content or analysis]</description>
+        <long_description></long_description>
+        <ratings>
+          <rating>
+            <description>Exemplary</description>
+            <long_description>[Describe performance at this level]</long_description>
+            <points>20.0</points>
+            <criterion_id>_c425</criterion_id>
+            <id>_c425_1</id>
+          </rating>
+          <rating>
+            <description>Proficient</description>
+            <long_description>[Describe performance at this level]</long_description>
+            <points>17.0</points>
+            <criterion_id>_c425</criterion_id>
+            <id>_c425_2</id>
+          </rating>
+          <rating>
+            <description>Developing</description>
+            <long_description>[Describe performance at this level]</long_description>
+            <points>14.0</points>
+            <criterion_id>_c425</criterion_id>
+            <id>_c425_3</id>
+          </rating>
+          <rating>
+            <description>Beginning</description>
+            <long_description>[Describe performance at this level]</long_description>
+            <points>10.0</points>
+            <criterion_id>_c425</criterion_id>
+            <id>_c425_4</id>
+          </rating>
+        </ratings>
+      </criterion>
+      <criterion>
+        <criterion_id>_c78c</criterion_id>
+        <points>20.0</points>
+        <description>[Criterion 2: application or evidence]</description>
+        <long_description></long_description>
+        <ratings>
+          <rating>
+            <description>Exemplary</description>
+            <long_description>[Describe performance at this level]</long_description>
+            <points>20.0</points>
+            <criterion_id>_c78c</criterion_id>
+            <id>_c78c_1</id>
+          </rating>
+          <rating>
+            <description>Proficient</description>
+            <long_description>[Describe performance at this level]</long_description>
+            <points>17.0</points>
+            <criterion_id>_c78c</criterion_id>
+            <id>_c78c_2</id>
+          </rating>
+          <rating>
+            <description>Developing</description>
+            <long_description>[Describe performance at this level]</long_description>
+            <points>14.0</points>
+            <criterion_id>_c78c</criterion_id>
+            <id>_c78c_3</id>
+          </rating>
+          <rating>
+            <description>Beginning</description>
+            <long_description>[Describe performance at this level]</long_description>
+            <points>10.0</points>
+            <criterion_id>_c78c</criterion_id>
+            <id>_c78c_4</id>
+          </rating>
+        </ratings>
+      </criterion>
+      <criterion>
+        <criterion_id>_5ad5</criterion_id>
+        <points>10.0</points>
+        <description>Writing and Organization</description>
+        <long_description></long_description>
+        <ratings>
+          <rating>
+            <description>Exemplary</description>
+            <long_description>Clear, well organized, and free of errors.</long_description>
+            <points>10.0</points>
+            <criterion_id>_5ad5</criterion_id>
+            <id>_5ad5_1</id>
+          </rating>
+          <rating>
+            <description>Proficient</description>
+            <long_description>Clear with minor errors.</long_description>
+            <points>8.0</points>
+            <criterion_id>_5ad5</criterion_id>
+            <id>_5ad5_2</id>
+          </rating>
+          <rating>
+            <description>Developing</description>
+            <long_description>Some unclear passages or several errors.</long_description>
+            <points>7.0</points>
+            <criterion_id>_5ad5</criterion_id>
+            <id>_5ad5_3</id>
+          </rating>
+          <rating>
+            <description>Beginning</description>
+            <long_description>Hard to follow or many errors.</long_description>
+            <points>5.0</points>
+            <criterion_id>_5ad5</criterion_id>
+            <id>_5ad5_4</id>
+          </rating>
+        </ratings>
+      </criterion>
+    </criteria>
+  </rubric>
+  <rubric identifier="g8c255d3ef2af2c02cde7df94b6e53816">
+    <read_only>false</read_only>
+    <title>Group Assignment Rubric (Template)</title>
+    <reusable>true</reusable>
+    <public>false</public>
+    <points_possible>60.0</points_possible>
+    <hide_score_total>false</hide_score_total>
+    <free_form_criterion_comments>false</free_form_criterion_comments>
+    <criteria>
+      <criterion>
+        <criterion_id>_888a</criterion_id>
+        <points>24.0</points>
+        <description>[Criterion 1: content or analysis]</description>
+        <long_description></long_description>
+        <ratings>
+          <rating>
+            <description>Exemplary</description>
+            <long_description>[Describe performance at this level]</long_description>
+            <points>24.0</points>
+            <criterion_id>_888a</criterion_id>
+            <id>_888a_1</id>
+          </rating>
+          <rating>
+            <description>Proficient</description>
+            <long_description>[Describe performance at this level]</long_description>
+            <points>20.0</points>
+            <criterion_id>_888a</criterion_id>
+            <id>_888a_2</id>
+          </rating>
+          <rating>
+            <description>Developing</description>
+            <long_description>[Describe performance at this level]</long_description>
+            <points>17.0</points>
+            <criterion_id>_888a</criterion_id>
+            <id>_888a_3</id>
+          </rating>
+          <rating>
+            <description>Beginning</description>
+            <long_description>[Describe performance at this level]</long_description>
+            <points>12.0</points>
+            <criterion_id>_888a</criterion_id>
+            <id>_888a_4</id>
+          </rating>
+        </ratings>
+      </criterion>
+      <criterion>
+        <criterion_id>_0e76</criterion_id>
+        <points>24.0</points>
+        <description>[Criterion 2: recommendation or solution]</description>
+        <long_description></long_description>
+        <ratings>
+          <rating>
+            <description>Exemplary</description>
+            <long_description>[Describe performance at this level]</long_description>
+            <points>24.0</points>
+            <criterion_id>_0e76</criterion_id>
+            <id>_0e76_1</id>
+          </rating>
+          <rating>
+            <description>Proficient</description>
+            <long_description>[Describe performance at this level]</long_description>
+            <points>20.0</points>
+            <criterion_id>_0e76</criterion_id>
+            <id>_0e76_2</id>
+          </rating>
+          <rating>
+            <description>Developing</description>
+            <long_description>[Describe performance at this level]</long_description>
+            <points>17.0</points>
+            <criterion_id>_0e76</criterion_id>
+            <id>_0e76_3</id>
+          </rating>
+          <rating>
+            <description>Beginning</description>
+            <long_description>[Describe performance at this level]</long_description>
+            <points>12.0</points>
+            <criterion_id>_0e76</criterion_id>
+            <id>_0e76_4</id>
+          </rating>
+        </ratings>
+      </criterion>
+      <criterion>
+        <criterion_id>_6130</criterion_id>
+        <points>12.0</points>
+        <description>Organization and Professional Quality</description>
+        <long_description></long_description>
+        <ratings>
+          <rating>
+            <description>Exemplary</description>
+            <long_description>Polished, consistent, and reads as one voice.</long_description>
+            <points>12.0</points>
+            <criterion_id>_6130</criterion_id>
+            <id>_6130_1</id>
+          </rating>
+          <rating>
+            <description>Proficient</description>
+            <long_description>Clear with minor inconsistencies.</long_description>
+            <points>10.0</points>
+            <criterion_id>_6130</criterion_id>
+            <id>_6130_2</id>
+          </rating>
+          <rating>
+            <description>Developing</description>
+            <long_description>Uneven sections or several errors.</long_description>
+            <points>8.0</points>
+            <criterion_id>_6130</criterion_id>
+            <id>_6130_3</id>
+          </rating>
+          <rating>
+            <description>Beginning</description>
+            <long_description>Disjointed or many errors.</long_description>
+            <points>6.0</points>
+            <criterion_id>_6130</criterion_id>
+            <id>_6130_4</id>
+          </rating>
+        </ratings>
+      </criterion>
+    </criteria>
+  </rubric>
+</rubrics>

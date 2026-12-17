@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<topicMeta identifier="g08e2c0173863fb56a0039798cb5db544" xmlns="http://canvas.instructure.com/xsd/cccv1p0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://canvas.instructure.com/xsd/cccv1p0 https://canvas.instructure.com/xsd/cccv1p0.xsd">
+  <topic_id>g7084ae5eeaf4c95b0017cce1658b6e30</topic_id>
+  <title>Discussion | Class Introductions</title>
+  <type>topic</type>
+  <discussion_type>threaded</discussion_type>
+  <require_initial_post>true</require_initial_post>
+  <has_group_category>false</has_group_category>
+  <workflow_state>active</workflow_state>
+  <module_locked>false</module_locked>
+  <allow_rating>false</allow_rating>
+  <sort_order>desc</sort_order>
+  <assignment identifier="g90b76900412134bd528903b2f3dd3d0b">
+  <title>Discussion | Class Introductions</title>
+  <time_zone_edited>Central Time (US &amp; Canada)</time_zone_edited>
+  <due_at/>
+  <lock_at/>
+  <unlock_at/>
+  <module_locked>false</module_locked>
+  <assignment_group_identifierref>g4369f1a77bf8df04feb39ad7d42ba5d4</assignment_group_identifierref>
+  <workflow_state>published</workflow_state>
+  <assignment_overrides>
+  </assignment_overrides>
+  <allowed_extensions></allowed_extensions>
+  <has_group_category>false</has_group_category>
+  <rubric_identifierref>g060995167360266d23adb8fd3a118faa</rubric_identifierref>
+  <rubric_use_for_grading>true</rubric_use_for_grading>
+  <rubric_hide_score_total>false</rubric_hide_score_total>
+  <points_possible>10.0</points_possible>
+  <grading_type>points</grading_type>
+  <all_day>false</all_day>
+  <submission_types>discussion_topic</submission_types>
+  <peer_reviews>false</peer_reviews>
+  <grade_group_students_individually>false</grade_group_students_individually>
+  <omit_from_final_grade>false</omit_from_final_grade>
+  <post_to_sis>false</post_to_sis>
+  <post_policy>
+    <post_manually>false</post_manually>
+  </post_policy>
+</assignment>
+</topicMeta>

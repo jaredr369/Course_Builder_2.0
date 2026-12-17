@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz identifier="g0e8e7c8b3e5ba76a7fc7be8715ba777b" xmlns="http://canvas.instructure.com/xsd/cccv1p0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://canvas.instructure.com/xsd/cccv1p0 https://canvas.instructure.com/xsd/cccv1p0.xsd">
+  <title>Quiz | Syllabus Acknowledgement</title>
+  <description>&lt;p style="margin: 16px 0 16px 0;"&gt;&lt;img src="$IMS-CC-FILEBASE$/course_image/Page-Banner.png" alt="" role="presentation" width="1224" height="125" style="display: block; width: 100%; max-width: 1224px; height: auto;"&gt;&lt;/p&gt;
+&lt;h2 style="color: #500000; border-bottom: 3px solid #500000; padding-bottom: 8px; margin: 0 0 24px 0;"&gt;Syllabus Acknowledgement&lt;/h2&gt;
+&lt;p&gt;This short quiz confirms that you have read the syllabus. Open the syllabus from the &lt;strong&gt;Simple Syllabus&lt;/strong&gt; link in the course menu and keep it open while you answer.&lt;/p&gt;
+&lt;table style="border-collapse: collapse; width: 100%; max-width: 640px; margin: 0 0 20px 0;"&gt;
+&lt;caption style="text-align: left; padding: 0 0 8px 0; color: #202020;"&gt;&lt;strong&gt;At a Glance&lt;/strong&gt;&lt;/caption&gt;
+&lt;tbody&gt;&lt;tr&gt;&lt;th scope="row" style="border: 1px solid #d1d1d1; padding: 8px 10px; text-align: left; background-color: #f6f6f6; color: #202020; vertical-align: top;"&gt;Points&lt;/th&gt;&lt;td style="border: 1px solid #d1d1d1; padding: 8px 10px; vertical-align: top;"&gt;5&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;th scope="row" style="border: 1px solid #d1d1d1; padding: 8px 10px; text-align: left; background-color: #f6f6f6; color: #202020; vertical-align: top;"&gt;Questions&lt;/th&gt;&lt;td style="border: 1px solid #d1d1d1; padding: 8px 10px; vertical-align: top;"&gt;4&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;th scope="row" style="border: 1px solid #d1d1d1; padding: 8px 10px; text-align: left; background-color: #f6f6f6; color: #202020; vertical-align: top;"&gt;Attempts&lt;/th&gt;&lt;td style="border: 1px solid #d1d1d1; padding: 8px 10px; vertical-align: top;"&gt;Unlimited. Your highest score counts.&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;th scope="row" style="border: 1px solid #d1d1d1; padding: 8px 10px; text-align: left; background-color: #f6f6f6; color: #202020; vertical-align: top;"&gt;Time Limit&lt;/th&gt;&lt;td style="border: 1px solid #d1d1d1; padding: 8px 10px; vertical-align: top;"&gt;None&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;th scope="row" style="border: 1px solid #d1d1d1; padding: 8px 10px; text-align: left; background-color: #f6f6f6; color: #202020; vertical-align: top;"&gt;Due&lt;/th&gt;&lt;td style="border: 1px solid #d1d1d1; padding: 8px 10px; vertical-align: top;"&gt;[Day, Month Date] at 11:59 p.m. CT&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;
+&lt;/table&gt;
+</description>
+  <due_at/>
+  <shuffle_answers>true</shuffle_answers>
+  <scoring_policy>keep_highest</scoring_policy>
+  <quiz_type>assignment</quiz_type>
+  <points_possible>5.0</points_possible>
+  <show_correct_answers>true</show_correct_answers>
+  <allowed_attempts>-1</allowed_attempts>
+  <one_question_at_a_time>false</one_question_at_a_time>
+  <cant_go_back>false</cant_go_back>
+  <available>true</available>
+  <module_locked>false</module_locked>
+  <assignment identifier="gbc07379fd1d0f8e302cf4f6101605fb6">
+  <title>Quiz | Syllabus Acknowledgement</title>
+  <time_zone_edited>Central Time (US &amp; Canada)</time_zone_edited>
+  <due_at/>
+  <lock_at/>
+  <unlock_at/>
+  <module_locked>false</module_locked>
+  <assignment_group_identifierref>g4369f1a77bf8df04feb39ad7d42ba5d4</assignment_group_identifierref>
+  <workflow_state>available</workflow_state>
+  <quiz_identifierref>g0e8e7c8b3e5ba76a7fc7be8715ba777b</quiz_identifierref>
+  <assignment_overrides>
+  </assignment_overrides>
+  <allowed_extensions></allowed_extensions>
+  <has_group_category>false</has_group_category>
+  
+  <points_possible>5.0</points_possible>
+  <grading_type>points</grading_type>
+  <all_day>false</all_day>
+  <submission_types>online_quiz</submission_types>
+  <peer_reviews>false</peer_reviews>
+  <grade_group_students_individually>false</grade_group_students_individually>
+  <omit_from_final_grade>false</omit_from_final_grade>
+  <post_to_sis>false</post_to_sis>
+  <post_policy>
+    <post_manually>false</post_manually>
+  </post_policy>
+</assignment>
+</quiz>

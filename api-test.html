@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TAMU AI Chat API Test</title>
+<style>
+:root{--m:#500000;--ink:#202020;--g:#707070;--line:#d1d1d1;--soft:#f6f6f6}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:#fff}
+header{background:var(--m);color:#fff;padding:18px 24px}
+header h1{margin:0;font-size:22px}
+main{max-width:860px;margin:0 auto;padding:20px 24px 48px}
+label{display:block;font-weight:600;margin:16px 0 4px}
+input,select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--g);border-radius:6px}
+input:focus,select:focus,button:focus{outline:3px solid #0b5cad;outline-offset:2px}
+.hint{color:var(--g);font-size:14px;margin:4px 0 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+button{font:inherit;padding:10px 18px;border-radius:6px;border:2px solid var(--m);background:var(--m);color:#fff;cursor:pointer}
+button.alt{background:#fff;color:var(--m)}
+button:disabled{opacity:.5;cursor:default}
+.result{border:1px solid var(--line);border-left:6px solid var(--g);background:var(--soft);border-radius:0 6px 6px 0;padding:12px 16px;margin:12px 0;white-space:pre-wrap;word-break:break-word}
+.ok{border-left-color:#1b7f3b}.bad{border-left-color:#b00020}
+h2{font-size:18px;color:var(--m);border-bottom:2px solid var(--line);padding-bottom:4px;margin-top:32px}
+code{background:var(--soft);padding:1px 4px;border-radius:4px}
+</style>
+</head>
+<body>
+<header><h1>TAMU AI Chat API Test</h1></header>
+<main>
+<p>This page checks whether a web page in your browser can call the TAMU AI Chat API directly. Your key is sent only to the address below. The page does not save it or send it anywhere else.</p>
+
+<label for="base">API base URL</label>
+<input id="base" value="https://chat-api.tamu.ai/openai">
+<p class="hint">If the TAMU AI Chat API documentation lists a different base URL, paste it here. The page adds <code>/models</code> and <code>/chat/completions</code> to it.</p>
+
+<label for="key">API key</label>
+<input id="key" type="password" autocomplete="off" placeholder="sk-...">
+
+<div class="row">
+<button id="bModels">1. List models</button>
+<button id="bChat" class="alt" disabled>2. Send a test message</button>
+<button id="bStream" class="alt" disabled>3. Test streaming</button>
+</div>
+
+<label for="model">Model for tests 2 and 3</label>
+<select id="model" disabled><option>Run test 1 first</option></select>
+
+<div id="out" aria-live="polite"></div>
+
+<h2>What the results mean</h2>
+<ul>
+<li><strong>All three pass:</strong> the app can run entirely in the browser with no server. This is the simplest option.</li>
+<li><strong>"Blocked by the browser":</strong> the API does not accept calls from web pages (a CORS setting). Run the command-line check below. If that works, the key is fine, and the app needs a small server between the browser and the API, which brings in IT review.</li>
+<li><strong>Error 401 or 403:</strong> the key was refused. Check that it was copied whole and is still active.</li>
+<li><strong>Error 404:</strong> the base URL is likely wrong. Check the API documentation for the correct address.</li>
+<li><strong>Test 3 fails but test 2 passes:</strong> the app still works, but it shows each answer only when complete rather than as it is written.</li>
+</ul>
+
+<h2>If you opened this file by double-clicking it</h2>
+<p>Some services treat a file opened from your computer differently from a web page. If test 1 is blocked, try once more from a local address. In a terminal in the folder with this file, run <code>python -m http.server 8000</code>, then open <code>http://localhost:8000/api-test.html</code>.</p>
+
+<h2>Command-line check (no browser involved)</h2>
+<p>In a terminal, replace YOUR_KEY and run:</p>
+<div class="result" id="curl"></div>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const out = $('out');
+const base = () => $('base').value.trim().replace(/\/+$/, '');
+const key = () => $('key').value.trim();
+const show = (title, text, ok) => {
+  const d = document.createElement('div');
+  d.className = 'result ' + (ok === true ? 'ok' : ok === false ? 'bad' : '');
+  d.textContent = title + '\n' + text;
+  out.prepend(d);
+};
+const curl = () => $('curl').textContent =
+  'curl -s ' + base() + '/models -H "Authorization: Bearer YOUR_KEY"';
+$('base').addEventListener('input', curl); curl();
+
+async function call(path, opts) {
+  try {
+    const r = await fetch(base() + path, opts);
+    return { r };
+  } catch (e) {
+    return { err: e };
+  }
+}
+function blocked(e) {
+  return 'Blocked by the browser before a response arrived (' + e.message + ').\n' +
+    'This usually means the API does not allow calls from web pages (CORS), or the address is unreachable.\n' +
+    'Page origin: ' + location.origin + '\nTry the command-line check below to tell the two apart.';
+}
+
+$('bModels').onclick = async () => {
+  if (!key()) return show('Test 1: List models', 'Enter your API key first.', false);
+  const { r, err } = await call('/models', { headers: { Authorization: 'Bearer ' + key() } });
+  if (err) return show('Test 1: List models', blocked(err), false);
+  const txt = await r.text();
+  if (!r.ok) return show('Test 1: List models', 'Error ' + r.status + '\n' + txt.slice(0, 600), false);
+  let ids = [];
+  try { const j = JSON.parse(txt); ids = (j.data || j.models || j).map(m => m.id || m.name || m).filter(Boolean); } catch {}
+  const sel = $('model'); sel.innerHTML = '';
+  ids.forEach(id => { const o = document.createElement('option'); o.value = o.textContent = id; sel.append(o); });
+  sel.disabled = !ids.length; $('bChat').disabled = $('bStream').disabled = !ids.length;
+  show('Test 1: List models', 'Passed. ' + ids.length + ' models available:\n' + ids.join('\n'), true);
+};
+
+$('bChat').onclick = async () => {
+  const t0 = performance.now();
+  const { r, err } = await call('/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + key(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: $('model').value, messages: [{ role: 'user', content: 'Reply with the single word: ready' }], max_tokens: 20 })
+  });
+  if (err) return show('Test 2: Test message', blocked(err), false);
+  const txt = await r.text();
+  if (!r.ok) return show('Test 2: Test message', 'Error ' + r.status + '\n' + txt.slice(0, 600), false);
+  let reply = txt; try { reply = JSON.parse(txt).choices[0].message.content; } catch {}
+  show('Test 2: Test message', 'Passed in ' + Math.round(performance.now() - t0) + ' ms.\nModel: ' + $('model').value + '\nReply: ' + reply, true);
+};
+
+$('bStream').onclick = async () => {
+  const { r, err } = await call('/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + key(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: $('model').value, stream: true, messages: [{ role: 'user', content: 'Count from 1 to 5, one number per line.' }], max_tokens: 40 })
+  });
+  if (err) return show('Test 3: Streaming', blocked(err), false);
+  if (!r.ok) return show('Test 3: Streaming', 'Error ' + r.status + '\n' + (await r.text()).slice(0, 600), false);
+  const reader = r.body.getReader(), dec = new TextDecoder(); let chunks = 0, text = '';
+  for (;;) {
+    const { done, value } = await reader.read(); if (done) break;
+    for (const line of dec.decode(value, { stream: true }).split('\n')) {
+      if (!line.startsWith('data:') || line.includes('[DONE]')) continue;
+      try { const d = JSON.parse(line.slice(5)).choices[0].delta.content; if (d) { text += d; chunks++; } } catch {}
+    }
+  }
+  show('Test 3: Streaming', chunks > 1 ? 'Passed. Received ' + chunks + ' pieces:\n' + text : 'Response arrived but not in pieces. Streaming may not be supported.\n' + text, chunks > 1);
+};
+}
+</script>
+</body>
+</html>

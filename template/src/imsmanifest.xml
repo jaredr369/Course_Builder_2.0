@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest identifier="gcaa116bd7f69a2b11f4d0e6203a553d5" xmlns="http://www.imsglobal.org/xsd/imsccv1p1/imscp_v1p1" xmlns:lom="http://ltsc.ieee.org/xsd/imsccv1p1/LOM/resource" xmlns:lomimscc="http://ltsc.ieee.org/xsd/imsccv1p1/LOM/manifest" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.imsglobal.org/xsd/imsccv1p1/imscp_v1p1 http://www.imsglobal.org/profile/cc/ccv1p1/ccv1p1_imscp_v1p2_v1p0.xsd http://ltsc.ieee.org/xsd/imsccv1p1/LOM/resource http://www.imsglobal.org/profile/cc/ccv1p1/LOM/ccv1p1_lomresource_v1p0.xsd http://ltsc.ieee.org/xsd/imsccv1p1/LOM/manifest http://www.imsglobal.org/profile/cc/ccv1p1/LOM/ccv1p1_lommanifest_v1p0.xsd">
+  <metadata>
+    <schema>IMS Common Cartridge</schema>
+    <schemaversion>1.1.0</schemaversion>
+    <lomimscc:lom>
+      <lomimscc:general><lomimscc:title><lomimscc:string>Course Template (Texas A&amp;M)</lomimscc:string></lomimscc:title></lomimscc:general>
+      <lomimscc:lifeCycle><lomimscc:contribute><lomimscc:date><lomimscc:dateTime>2026-12-07</lomimscc:dateTime></lomimscc:date></lomimscc:contribute></lomimscc:lifeCycle>
+    </lomimscc:lom>
+  </metadata>
+  <organizations>
+    <organization identifier="org_1" structure="rooted-hierarchy">
+      <item identifier="LearningModules">
+        <item identifier="g117c8b27c7ce0f8bf5ea98df79f906ad"><title>Getting Started</title><item identifier="gf541be490282f997a28414ed0a23b209" identifierref="ga2229f948f9b1de7dad187ddab9c88ed"><title>Welcome to [Course Code]: [Course Title]</title></item><item identifier="g9f29019dc88be1ec46dde85b46662926" identifierref="gab68569e02f2f602d1acde3922805dbb"><title>Meet Your Instructor</title></item><item identifier="g304fcd50421f1cb6e86d45593ed19958" identifierref="g550c2f5f5f49dcd7328e3f9a272f493d"><title>General Q&amp;A</title></item><item identifier="ge5ec6dc2082ee19fc23a6ddefb0826c9"><title>Learning Activities</title></item><item identifier="gbcd77437924c54e282f28b9d587c726c" identifierref="g7084ae5eeaf4c95b0017cce1658b6e30"><title>Discussion | Class Introductions</title></item><item identifier="g26a4c6e74b89780f9875ec45b2b2e0e2" identifierref="g0e8e7c8b3e5ba76a7fc7be8715ba777b"><title>Quiz | Syllabus Acknowledgement</title></item></item><item identifier="g4a66ecf300830956e9f775e02e5061ed"><title>Module 1: [Module Title]</title><item identifier="g036a1d5b23637b612734ad371540c1d3" identifierref="g7445e7d3b5257930409a4a7840fec5a5"><title>M1: Overview</title></item><item identifier="g58a4df583dbc002471e09b6991769a79"><title>Learning Activities</title></item><item identifier="g8ad2c8b6d92b6f83f39a69fea0576834" identifierref="g659d3173d738360c5a1366b275bd716f"><title>M1: Discussion | [Title]</title></item><item identifier="gfc796adfc2eab6cdb604fb26b6b089dd" identifierref="gc5a7e9b5fb141baf0a4eac48aeb1cbb4"><title>M1: Assignment | [Title]</title></item></item><item identifier="gad97cfdc9aaf837d616489c5360be6de"><title>Module 2: [Module Title]</title><item identifier="gf86f834cbbf2d9f7dffab73dc6e368ae" identifierref="g46ca03666331e7cef584d1d5a5b46f71"><title>M2: Overview</title></item><item identifier="g27de839df51d67f88608a95e41e0f9a4" identifierref="g3974cd92420c7bf36fabb6607e6eb498"><title>M2: Interactive Reading | [Title]</title></item><item identifier="g710f8564b11577f9a2dc8c481dcc087b"><title>Learning Activities</title></item><item identifier="gc96bd4ecf274dc27450f82192e8a6131" identifierref="g3f9c11e7cf69d26a2007cb21f33e5b02"><title>M2: Group Assignment | [Title]</title></item><item identifier="g076f40955ac6060855de1f11e62615ce" identifierref="g9e9328c03854d30059a6283b335e748a"><title>M2: Quiz | [Title]</title></item></item><item identifier="gee3d9d8858f14b46d9c1524293f09e7f"><title>Farewell</title><item identifier="gf87449aec2225e2508b211ba5e580f6d" identifierref="ga236a6075765b639f4a711cac03ef124"><title>Course Farewell</title></item></item><item identifier="g2dc0c8c4e99c764265fba4528c94735e"><title>Student Resources</title><item identifier="g9b1346dcd54507867becfae47be308d2" identifierref="gc907808ab4546ee6018e5fbb094ff8de"><title>Canvas Resources</title></item><item identifier="ga4d0abfcf376dbf8c7d3adc69b60d7cf" identifierref="g235184816b840b0da431c5eb19e5da95"><title>University Resources</title></item><item identifier="g19afaedf9b71bb046277e2bd4227afcf" identifierref="gda0e9799c692150d0637da5c0045214b"><title>Mental Health Resources</title></item></item><item identifier="g8ec1e1efa3e191a4802d43d1c1ba7aa6"><title>Instructor Resources (Faculty Only, Do Not Publish)</title><item identifier="gca1f3ddf7ff6a65502d41c72f3c6c7a6" identifierref="g2cbb61353cc1313abb0fdce560844f5a"><title>Read Me First: Using This Template</title></item><item identifier="g6848a4c14ade46abc78d035f6966d517" identifierref="g562534465530ab0ab52c6325bfa8c518"><title>Content Block Library</title></item><item identifier="g698663560e3f77f67c79dbb10dfa6e53" identifierref="gb8aec92ec239503ffb1a9ac2757c131e"><title>Syllabus Information for Simple Syllabus</title></item></item>
+      </item>
+    </organization>
+  </organizations>
+  <resources>
+<resource identifier="g51116fc8147048b19bd08289de52609f" type="associatedcontent/imscc_xmlv1p1/learning-application-resource" href="course_settings/canvas_export.txt">
+  <file href="course_settings/course_settings.xml"/>
+  <file href="course_settings/module_meta.xml"/>
+  <file href="course_settings/assignment_groups.xml"/>
+  <file href="course_settings/late_policy.xml"/>
+  <file href="course_settings/rubrics.xml"/>
+  <file href="course_settings/canvas_export.txt"/>
+</resource>
+<resource identifier="g722e877fa4601be96e00f0b32b91c9d5" type="webcontent" href="wiki_content/course-home.html">
+  <file href="wiki_content/course-home.html"/>
+</resource>
+<resource identifier="ga2229f948f9b1de7dad187ddab9c88ed" type="webcontent" href="wiki_content/welcome.html">
+  <file href="wiki_content/welcome.html"/>
+</resource>
+<resource identifier="gab68569e02f2f602d1acde3922805dbb" type="webcontent" href="wiki_content/meet-your-instructor.html">
+  <file href="wiki_content/meet-your-instructor.html"/>
+</resource>
+<resource identifier="g550c2f5f5f49dcd7328e3f9a272f493d" type="imsdt_xmlv1p1">
+  <file href="g550c2f5f5f49dcd7328e3f9a272f493d.xml"/>
+  <dependency identifierref="gdd5802967d731fb76b33f85fc23506b2"/>
+</resource>
+<resource identifier="gdd5802967d731fb76b33f85fc23506b2" type="associatedcontent/imscc_xmlv1p1/learning-application-resource" href="gdd5802967d731fb76b33f85fc23506b2.xml">
+  <file href="gdd5802967d731fb76b33f85fc23506b2.xml"/>
+</resource>
+<resource identifier="g7084ae5eeaf4c95b0017cce1658b6e30" type="imsdt_xmlv1p1">
+  <file href="g7084ae5eeaf4c95b0017cce1658b6e30.xml"/>
+  <dependency identifierref="g08e2c0173863fb56a0039798cb5db544"/>
+</resource>
+<resource identifier="g08e2c0173863fb56a0039798cb5db544" type="associatedcontent/imscc_xmlv1p1/learning-application-resource" href="g08e2c0173863fb56a0039798cb5db544.xml">
+  <file href="g08e2c0173863fb56a0039798cb5db544.xml"/>
+</resource>
+<resource identifier="g0e8e7c8b3e5ba76a7fc7be8715ba777b" type="imsqti_xmlv1p2/imscc_xmlv1p1/assessment">
+  <file href="g0e8e7c8b3e5ba76a7fc7be8715ba777b/assessment_qti.xml"/>
+  <dependency identifierref="gffdf99a9537f1f94ad917e03242a1c4f"/>
+</resource>
+<resource identifier="gffdf99a9537f1f94ad917e03242a1c4f" type="associatedcontent/imscc_xmlv1p1/learning-application-resource" href="g0e8e7c8b3e5ba76a7fc7be8715ba777b/assessment_meta.xml">
+  <file href="g0e8e7c8b3e5ba76a7fc7be8715ba777b/assessment_meta.xml"/>
+  <file href="non_cc_assessments/g0e8e7c8b3e5ba76a7fc7be8715ba777b.xml.qti"/>
+</resource>
+<resource identifier="g7445e7d3b5257930409a4a7840fec5a5" type="webcontent" href="wiki_content/m1-overview.html">
+  <file href="wiki_content/m1-overview.html"/>
+</resource>
+<resource identifier="g659d3173d738360c5a1366b275bd716f" type="imsdt_xmlv1p1">
+  <file href="g659d3173d738360c5a1366b275bd716f.xml"/>
+  <dependency identifierref="g4845e7a6843daf04eefc310cc6c167b7"/>
+</resource>
+<resource identifier="g4845e7a6843daf04eefc310cc6c167b7" type="associatedcontent/imscc_xmlv1p1/learning-application-resource" href="g4845e7a6843daf04eefc310cc6c167b7.xml">
+  <file href="g4845e7a6843daf04eefc310cc6c167b7.xml"/>
+</resource>
+<resource identifier="gc5a7e9b5fb141baf0a4eac48aeb1cbb4" type="associatedcontent/imscc_xmlv1p1/learning-application-resource" href="gc5a7e9b5fb141baf0a4eac48aeb1cbb4/m1-assignment-title.html">
+  <file href="gc5a7e9b5fb141baf0a4eac48aeb1cbb4/m1-assignment-title.html"/>
+  <file href="gc5a7e9b5fb141baf0a4eac48aeb1cbb4/assignment_settings.xml"/>
+</resource>
+<resource identifier="g46ca03666331e7cef584d1d5a5b46f71" type="webcontent" href="wiki_content/m2-overview.html">
+  <file href="wiki_content/m2-overview.html"/>
+</resource>
+<resource identifier="g3974cd92420c7bf36fabb6607e6eb498" type="webcontent" href="wiki_content/m2-interactive-reading.html">
+  <file href="wiki_content/m2-interactive-reading.html"/>
+</resource>
+<resource identifier="g3f9c11e7cf69d26a2007cb21f33e5b02" type="associatedcontent/imscc_xmlv1p1/learning-application-resource" href="g3f9c11e7cf69d26a2007cb21f33e5b02/m2-group-assignment-title.html">
+  <file href="g3f9c11e7cf69d26a2007cb21f33e5b02/m2-group-assignment-title.html"/>
+  <file href="g3f9c11e7cf69d26a2007cb21f33e5b02/assignment_settings.xml"/>
+</resource>
+<resource identifier="g9e9328c03854d30059a6283b335e748a" type="imsqti_xmlv1p2/imscc_xmlv1p1/assessment">
+  <file href="g9e9328c03854d30059a6283b335e748a/assessment_qti.xml"/>
+  <dependency identifierref="gda4192780c24875d5be8f923b86c80d6"/>
+</resource>
+<resource identifier="gda4192780c24875d5be8f923b86c80d6" type="associatedcontent/imscc_xmlv1p1/learning-application-resource" href="g9e9328c03854d30059a6283b335e748a/assessment_meta.xml">
+  <file href="g9e9328c03854d30059a6283b335e748a/assessment_meta.xml"/>
+  <file href="non_cc_assessments/g9e9328c03854d30059a6283b335e748a.xml.qti"/>
+</resource>
+<resource identifier="ga236a6075765b639f4a711cac03ef124" type="webcontent" href="wiki_content/course-farewell.html">
+  <file href="wiki_content/course-farewell.html"/>
+</resource>
+<resource identifier="gc907808ab4546ee6018e5fbb094ff8de" type="webcontent" href="wiki_content/canvas-resources.html">
+  <file href="wiki_content/canvas-resources.html"/>
+</resource>
+<resource identifier="g235184816b840b0da431c5eb19e5da95" type="webcontent" href="wiki_content/university-resources.html">
+  <file href="wiki_content/university-resources.html"/>
+</resource>
+<resource identifier="gda0e9799c692150d0637da5c0045214b" type="webcontent" href="wiki_content/mental-health-resources.html">
+  <file href="wiki_content/mental-health-resources.html"/>
+</resource>
+<resource identifier="g2cbb61353cc1313abb0fdce560844f5a" type="webcontent" href="wiki_content/read-me-first.html">
+  <file href="wiki_content/read-me-first.html"/>
+</resource>
+<resource identifier="g562534465530ab0ab52c6325bfa8c518" type="webcontent" href="wiki_content/content-block-library.html">
+  <file href="wiki_content/content-block-library.html"/>
+</resource>
+<resource identifier="gb8aec92ec239503ffb1a9ac2757c131e" type="webcontent" href="wiki_content/syllabus-information.html">
+  <file href="wiki_content/syllabus-information.html"/>
+</resource>
+  <resource identifier="gd1b5e158970fc5c98b45720eadff03f6" type="webcontent" href="web_resources/Module 2/M2-Sample-Reading.docx">
+  <file href="web_resources/Module 2/M2-Sample-Reading.docx"/>
+</resource>
+<resource identifier="g2289431951cc4a194f45785f05c47bf2" type="webcontent" href="web_resources/course_image/Home-Banner.png">
+  <file href="web_resources/course_image/Home-Banner.png"/>
+</resource>
+<resource identifier="g59cf757afecc7d2f3abbe1fdcaa0d9b4" type="webcontent" href="web_resources/course_image/Page-Banner.png">
+  <file href="web_resources/course_image/Page-Banner.png"/>
+</resource>
+<resource identifier="g5c9daa82566d8366acde6d8021cf8d4a" type="webcontent" href="web_resources/course_image/Start-Course.png">
+  <file href="web_resources/course_image/Start-Course.png"/>
+</resource>
+<resource identifier="g1261a4de2ab216ae1006c81b5a8f4c62" type="webcontent" href="web_resources/course_image/Syllabus.png">
+  <file href="web_resources/course_image/Syllabus.png"/>
+</resource>
+<resource identifier="g4c81d2d16b545fb2265e0b09af640149" type="webcontent" href="web_resources/course_image/Student-Resources.png">
+  <file href="web_resources/course_image/Student-Resources.png"/>
+</resource>
+<resource identifier="g8269291481e9074d2c2d0712e90b6ad3" type="webcontent" href="web_resources/course_image/Course-Card.png">
+  <file href="web_resources/course_image/Course-Card.png"/>
+</resource>
+<resource identifier="g9fe6bf1d52ce6ca0a5335a5bf2c2b726" type="webcontent" href="wiki_content/story-guide.html">
+  <file href="wiki_content/story-guide.html"/>
+</resource>
+<resource identifier="gd90b17e067a0d33d06003f34d0287b4a" type="webcontent" href="wiki_content/ai-practice-setup.html">
+  <file href="wiki_content/ai-practice-setup.html"/>
+</resource>
+</resources>
+</manifest>

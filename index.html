@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TAMU Course Builder</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{--m:#500000;--md:#3c001c;--ink:#202020;--g:#5f5f5f;--line:#d1d1d1;--soft:#f6f6f6;--ok:#1b7f3b;--bad:#b00020;--focus:#0b5cad}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:#fff}
+a{color:var(--m)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:8px;background:#fff;padding:8px;z-index:9}
+header{background:var(--m);color:#fff}
+.bar{max-width:1080px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.bar h1{font-size:20px;margin:0;flex:1}
+.bar button{background:transparent;color:#fff;border:2px solid #fff}
+nav.steps{background:var(--soft);border-bottom:1px solid var(--line)}
+nav.steps ol{max-width:1080px;margin:0 auto;padding:0 24px;display:flex;gap:4px;list-style:none;flex-wrap:wrap}
+nav.steps button{background:none;border:0;border-bottom:4px solid transparent;color:var(--g);padding:12px 14px;font:inherit;cursor:pointer;border-radius:0}
+nav.steps button[aria-current="step"]{color:var(--m);border-bottom-color:var(--m);font-weight:700}
+nav.steps button:disabled{cursor:default;opacity:.6}
+main{max-width:1080px;margin:0 auto;padding:24px 24px 64px}
+h2{color:var(--m);font-size:24px;margin:0 0 4px}
+.lead{color:var(--g);margin:0 0 20px}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:8px 20px 20px;margin:0 0 20px}
+legend{font-weight:700;color:var(--m);padding:0 6px;font-size:18px}
+label,.lbl{display:block;font-weight:600;margin:14px 0 4px}
+.req::after{content:" (required)";font-weight:400;color:var(--g);font-size:14px}
+.hint{color:var(--g);font-size:14px;margin:2px 0 6px}
+input[type=text],input[type=email],input[type=number],input[type=date],input[type=time],input[type=password],input[type=url],select,textarea{width:100%;font:inherit;padding:9px 11px;border:1px solid #767676;border-radius:6px;background:#fff}
+textarea{min-height:96px;resize:vertical}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 16px}
+.choices label{font-weight:400;display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.choices input{margin-top:5px}
+button,.btn{font:inherit;padding:9px 18px;border-radius:6px;border:2px solid var(--m);background:var(--m);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+button.alt{background:#fff;color:var(--m)}
+button.small{padding:4px 10px;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}
+.note{border-left:6px solid var(--g);background:var(--soft);padding:12px 16px;border-radius:0 6px 6px 0;margin:12px 0}
+.note.bad{border-left-color:var(--bad)}.note.ok{border-left-color:var(--ok)}
+.err{color:var(--bad);font-size:14px;margin:4px 0 0}
+[aria-invalid="true"]{border-color:var(--bad)!important;border-width:2px!important}
+.list-item{display:flex;gap:8px;margin:6px 0}
+.list-item input{flex:1}
+dialog{border:0;border-radius:10px;max-width:640px;width:calc(100% - 32px);padding:0;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .hd{background:var(--m);color:#fff;padding:14px 20px;font-weight:700;font-size:18px}
+dialog .bd{padding:4px 20px 20px}
+.status{font-size:14px;color:var(--g)}
+.hidden{display:none!important}
+.prefill{background:#fff8e5;border:1px solid #e5c36b;border-radius:4px;font-size:12px;padding:0 6px;margin-left:6px;font-weight:400}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header>
+  <div class="bar">
+    <h1>TAMU Course Builder</h1>
+    <span id="saveState" class="status" style="color:#fff" aria-live="polite"></span>
+    <button id="btnOpen" class="small">Open project</button>
+    <button id="btnSave" class="small">Save project</button>
+    <button id="btnSettings" class="small">AI settings</button>
+  </div>
+</header>
+<nav class="steps" aria-label="Course building steps">
+  <ol>
+    <li><button data-step="1" aria-current="step">1. Course information</button></li>
+    <li><button data-step="2" disabled>2. Course map</button></li>
+    <li><button data-step="3" disabled>3. Review and approve</button></li>
+    <li><button data-step="4" disabled>4. Build the course</button></li>
+  </ol>
+</nav>
+
+<main id="main" tabindex="-1">
+<section id="step1">
+  <h2>Course information</h2>
+  <p class="lead">Tell us about your course. You can stop at any time; your work is saved in this browser, and you can also save a project file to your computer.</p>
+
+  <div id="errSummary" class="note bad hidden" role="alert" tabindex="-1"></div>
+
+  <fieldset>
+    <legend>Start from last semester's syllabus (optional)</legend>
+    <p class="hint">If this course has been taught before, upload last semester's syllabus exported from Simple Syllabus (PDF or Word). The app fills in what it can and marks those answers so you can check them. A new course can skip this.</p>
+    <label for="syllabusFile">Syllabus file</label>
+    <input id="syllabusFile" type="file" accept=".pdf,.docx">
+    <div class="row"><button id="btnPrefill" class="alt" type="button">Fill in from syllabus</button><span id="prefillStatus" class="status" aria-live="polite"></span></div>
+  </fieldset>
+
+  <form id="intake" novalidate>
+  <fieldset>
+    <legend>The course</legend>
+    <div class="grid">
+      <div><label for="prefix" class="req">Course prefix</label><input id="prefix" name="prefix" type="text" placeholder="MKTG" autocomplete="off"></div>
+      <div><label for="number" class="req">Course number</label><input id="number" name="number" type="text" inputmode="numeric" placeholder="625"></div>
+      <div><label for="credits" class="req">Credit hours</label><input id="credits" name="credits" type="number" min="1" max="12" placeholder="3"></div>
+    </div>
+    <label for="title" class="req">Course title</label>
+    <input id="title" name="title" type="text">
+    <label for="college">College or school</label>
+    <input id="college" name="college" type="text" placeholder="For example, Mays Business School">
+    <label for="catalog" class="req">Catalog description</label>
+    <p class="hint">Paste it exactly as it appears in the catalog.</p>
+    <textarea id="catalog" name="catalog"></textarea>
+  </fieldset>
+
+  <fieldset>
+    <legend>Outcomes</legend>
+    <p class="lbl req" id="cloQ">Does this course have university-approved course learning outcomes?</p>
+    <div class="choices" role="radiogroup" aria-labelledby="cloQ">
+      <label><input type="radio" name="cloStatus" value="yes"> Yes</label>
+      <label><input type="radio" name="cloStatus" value="unsure"> I'm not sure</label>
+      <label><input type="radio" name="cloStatus" value="no"> No, this course has none</label>
+    </div>
+    <div id="cloUnsure" class="note hidden">Your instructional designer, program director, or department chair can tell you. Your answers are saved, so you can come back once you know. You can't move to the course map until this is answered.</div>
+    <div id="cloNone" class="note hidden">That's fine. Some programs don't have university-level course outcomes. The app will build your course outcomes from the program outcomes, the catalog description, and your vision.</div>
+    <div id="cloBox" class="hidden">
+      <p class="lbl">Approved course learning outcomes</p>
+      <p class="hint">Enter each one exactly as approved. The app never changes them.</p>
+      <div id="cloList"></div>
+      <button type="button" class="alt small" data-add="cloList">Add an outcome</button>
+    </div>
+
+    <p class="lbl req">Program learning outcomes this course supports</p>
+    <div id="ploList"></div>
+    <button type="button" class="alt small" data-add="ploList">Add an outcome</button>
+
+    <label for="vision" class="req">Your vision for the course</label>
+    <p class="hint">What knowledge and skills should students leave with? A few sentences is plenty.</p>
+    <textarea id="vision" name="vision"></textarea>
+  </fieldset>
+
+  <fieldset>
+    <legend>Schedule</legend>
+    <div class="grid">
+      <div><label for="modules" class="req">Number of modules</label><input id="modules" name="modules" type="number" min="1" max="20"></div>
+      <div><label for="start" class="req">Course start date</label><input id="start" name="start" type="date"></div>
+      <div><label for="end" class="req">Course end date</label><input id="end" name="end" type="date"></div>
+    </div>
+    <label for="breaks">Breaks</label>
+    <p class="hint">List any weeks with no module, such as spring break, one per line with dates.</p>
+    <textarea id="breaks" name="breaks" style="min-height:60px"></textarea>
+    <div class="grid">
+      <div><label for="openDay">Module opens on</label><select id="openDay" name="openDay"></select><p class="hint">At 12:00 a.m. CT unless you change the time.</p></div>
+      <div><label for="openTime">Open time (CT)</label><input id="openTime" name="openTime" type="time" value="00:00"></div>
+      <div><label for="dueDay">Work is usually due on</label><select id="dueDay" name="dueDay"></select></div>
+      <div><label for="dueTime">Due time (CT)</label><input id="dueTime" name="dueTime" type="time" value="23:59"></div>
+      <div><label for="postDay">Discussion initial posts due on</label><select id="postDay" name="postDay"></select></div>
+    </div>
+    <p id="scheduleCheck" class="hint" aria-live="polite"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Delivery</legend>
+    <label for="format" class="req">Format</label>
+    <select id="format" name="format">
+      <option value="">Choose one</option>
+      <option>Online asynchronous</option>
+      <option>Online with live sessions</option>
+      <option>Hybrid</option>
+      <option>Face-to-face</option>
+    </select>
+    <div id="liveBox" class="hidden">
+      <label for="live">Live session schedule</label>
+      <p class="hint">Day, time, and how often, for example "Tuesdays, 6:00 to 7:00 p.m. CT, weekly."</p>
+      <input id="live" name="live" type="text">
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Instructor</legend>
+    <div class="grid">
+      <div><label for="iname" class="req">Name</label><input id="iname" name="iname" type="text" autocomplete="name"></div>
+      <div><label for="ititle">Title</label><input id="ititle" name="ititle" type="text"></div>
+      <div><label for="iemail" class="req">Email</label><input id="iemail" name="iemail" type="email" autocomplete="email"></div>
+    </div>
+    <label for="hours">Office hours</label>
+    <input id="hours" name="hours" type="text" placeholder="For example, Wednesdays 2:00 to 3:00 p.m. CT on Zoom, or by appointment">
+    <label for="bio">Short bio</label>
+    <textarea id="bio" name="bio"></textarea>
+  </fieldset>
+
+  <fieldset>
+    <legend>Optional details</legend>
+    <label for="materials">Texts, software, and materials you already use</label>
+    <textarea id="materials" name="materials" style="min-height:70px"></textarea>
+    <label for="prefs">Activity types or sources you'd like to use</label>
+    <textarea id="prefs" name="prefs" style="min-height:70px"></textarea>
+
+    <p class="lbl" id="storyQ">Course story</p>
+    <p class="hint">A course story follows a fictional organization and its people through the course. Each module brings a new situation that the module's activity helps solve. It gives students a reason to care about each activity, so the app suggests one for every course.</p>
+    <div class="choices" role="radiogroup" aria-labelledby="storyQ">
+      <label><input type="radio" name="story" value="yes" checked> Yes, draft a course story</label>
+      <label><input type="radio" name="story" value="no"> No, leave it out</label>
+    </div>
+    <div id="storyBox">
+      <label for="storyPrefs">Story ideas (optional)</label>
+      <p class="hint">A kind of organization or industry, or characters and situations you already use.</p>
+      <textarea id="storyPrefs" name="storyPrefs" style="min-height:60px"></textarea>
+    </div>
+
+    <p class="lbl" id="aiQ">AI practice with NotebookLM</p>
+    <p class="hint">Optional and ungraded. A study notebook lets students ask questions about a module's readings. A practice notebook runs short cases from the course story. You create and share each notebook after the course is built.</p>
+    <div class="choices" role="group" aria-labelledby="aiQ">
+      <label><input type="checkbox" name="aiStudy"> Study notebooks</label>
+      <label><input type="checkbox" name="aiPractice"> Practice notebooks</label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Banner image (optional)</legend>
+    <p class="hint">One wide photo, at least 1224 pixels wide, with no text in it. It becomes the homepage banner, the thin banner on every page, and the course card. With no image, the course uses the default banner.</p>
+    <label for="banner">Image file</label>
+    <input id="banner" type="file" accept="image/png,image/jpeg">
+    <p id="bannerInfo" class="hint" aria-live="polite"></p>
+    <div id="bannerRights" class="hidden">
+      <div class="choices"><label><input type="checkbox" name="bannerOwn"> This is my own photo</label>
+      <label><input type="checkbox" name="bannerRightsOk"> I have the rights to use this image in my course</label></div>
+      <div id="taslBox" class="grid">
+        <div><label for="tTitle">Image title</label><input id="tTitle" name="tTitle" type="text"></div>
+        <div><label for="tAuthor">Author</label><input id="tAuthor" name="tAuthor" type="text"></div>
+        <div><label for="tSource">Source</label><input id="tSource" name="tSource" type="text"></div>
+        <div><label for="tLicense">License</label><input id="tLicense" name="tLicense" type="text"></div>
+      </div>
+      <p class="hint">Credit (TASL: Title, Author, Source, License) is needed unless the photo is your own.</p>
+    </div>
+  </fieldset>
+
+  <div class="row">
+    <button type="submit">Continue to the course map</button>
+    <span class="status">Required items must be complete first.</span>
+  </div>
+  </form>
+</section>
+
+<section id="step2" class="hidden">
+  <h2>Course map</h2>
+  <p class="lead">Coming next: the app drafts your course outcomes, modules, objectives, activities, grading, schedule, rubrics, story, and AI practice plan for you to review.</p>
+</section>
+</main>
+
+<dialog id="dlgSettings" aria-labelledby="dlgSetTitle">
+  <div class="hd" id="dlgSetTitle">AI settings</div>
+  <div class="bd">
+    <p class="hint">The app uses your own TAMU AI Chat API key. It is sent only to the TAMU AI Chat API.</p>
+    <label for="sBase">API base URL</label>
+    <input id="sBase" type="url" value="https://chat-api.tamu.ai/openai">
+    <label for="sKey">API key</label>
+    <input id="sKey" type="password" autocomplete="off">
+    <div class="choices"><label><input id="sRemember" type="checkbox"> Remember my key on this computer</label></div>
+    <p class="hint">Leave this unchecked on a shared computer. The key is then forgotten when you close the browser tab.</p>
+    <div class="row"><button id="sTest" class="alt" type="button">Check key and load models</button><span id="sStatus" class="status" aria-live="polite"></span></div>
+    <label for="sModel">Model</label>
+    <select id="sModel"><option value="">Check your key to load models</option></select>
+    <div class="row"><button id="sDone" type="button">Done</button></div>
+  </div>
+</dialog>
+<input id="openFile" type="file" accept=".json,.tcb.json" class="hidden">
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const STORE = 'tcb.project.v1', SKEY = 'tcb.key', SCONF = 'tcb.ai';
+const safe = (fn, fb) => { try { return fn(); } catch { return fb; } };
+
+/* ---------- project state ---------- */
+const blank = () => ({ version: 1, stage: 1, intake: { clo: [], plo: [''], openDay: 'Monday', dueDay: 'Sunday', postDay: 'Wednesday', story: 'yes' }, prefilled: [], map: null, banner: null, saved: null });
+let P = safe(() => JSON.parse(localStorage.getItem(STORE)), null) || blank();
+
+/* ---------- AI settings ---------- */
+let AI = Object.assign({ base: 'https://chat-api.tamu.ai/openai', model: '' }, safe(() => JSON.parse(localStorage.getItem(SCONF)), {}));
+let KEY = safe(() => localStorage.getItem(SKEY), null) || safe(() => sessionStorage.getItem(SKEY), null) || '';
+
+async function llm(messages, { json = false, max = 4000 } = {}) {
+  if (!KEY || !AI.model) { openSettings('Add your API key and choose a model first.'); throw new Error('No key or model'); }
+  const r = await fetch(AI.base.replace(/\/+$/, '') + '/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: AI.model, messages, max_tokens: max, temperature: 0.3 })
+  });
+  if (!r.ok) throw new Error('The AI service returned error ' + r.status + '. ' + (await r.text()).slice(0, 200));
+  const text = (await r.json()).choices[0].message.content;
+  if (!json) return text;
+  const m = text.match(/\{[\s\S]*\}/);
+  return JSON.parse(m ? m[0] : text);
+}
+
+function openSettings(msg) {
+  $('sBase').value = AI.base; $('sKey').value = KEY;
+  $('sRemember').checked = !!safe(() => localStorage.getItem(SKEY), null);
+  $('sStatus').textContent = msg || '';
+  if (AI.model && !$('sModel').querySelector(`option[value="${CSS.escape(AI.model)}"]`)) {
+    const o = document.createElement('option'); o.value = o.textContent = AI.model; $('sModel').append(o);
+  }
+  $('sModel').value = AI.model;
+  $('dlgSettings').showModal();
+}
+$('btnSettings').onclick = () => openSettings();
+$('sTest').onclick = async () => {
+  $('sStatus').textContent = 'Checking...';
+  try {
+    const r = await fetch($('sBase').value.replace(/\/+$/, '') + '/models', { headers: { Authorization: 'Bearer ' + $('sKey').value.trim() } });
+    if (!r.ok) throw new Error('error ' + r.status);
+    const j = await r.json(); const ids = (j.data || j).map(m => m.id || m).filter(Boolean);
+    const sel = $('sModel'); sel.innerHTML = '';
+    ids.forEach(id => { const o = document.createElement('option'); o.value = o.textContent = id; sel.append(o); });
+    if (ids.includes(AI.model)) sel.value = AI.model;
+    $('sStatus').textContent = 'Key works. ' + ids.length + ' models available.';
+  } catch (e) {
+    $('sStatus').textContent = 'Could not reach the API (' + e.message + '). Check the key and the base URL.';
+  }
+};
+$('sDone').onclick = () => {
+  AI.base = $('sBase').value.trim(); AI.model = $('sModel').value;
+  KEY = $('sKey').value.trim();
+  safe(() => localStorage.setItem(SCONF, JSON.stringify(AI)));
+  safe(() => { localStorage.removeItem(SKEY); sessionStorage.removeItem(SKEY); });
+  safe(() => ($('sRemember').checked ? localStorage : sessionStorage).setItem(SKEY, KEY));
+  $('dlgSettings').close();
+};
+
+/* ---------- list inputs ---------- */
+function renderList(id, arr, label) {
+  const box = $(id); box.innerHTML = '';
+  arr.forEach((v, i) => {
+    const d = document.createElement('div'); d.className = 'list-item';
+    const inp = document.createElement('input'); inp.type = 'text'; inp.value = v;
+    inp.setAttribute('aria-label', label + ' ' + (i + 1)); inp.dataset.list = id; inp.dataset.i = i;
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'alt small'; del.textContent = 'Remove';
+    del.setAttribute('aria-label', 'Remove ' + label.toLowerCase() + ' ' + (i + 1));
+    del.onclick = () => { arr.splice(i, 1); if (!arr.length && id === 'ploList') arr.push(''); renderList(id, arr, label); persist(); };
+    d.append(inp, del); box.append(d);
+  });
+}
+document.addEventListener('input', e => {
+  const l = e.target.dataset.list; if (!l) return;
+  (l === 'cloList' ? P.intake.clo : P.intake.plo)[+e.target.dataset.i] = e.target.value; persist();
+});
+document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
+  const arr = b.dataset.add === 'cloList' ? P.intake.clo : P.intake.plo; arr.push('');
+  renderList(b.dataset.add, arr, b.dataset.add === 'cloList' ? 'Approved outcome' : 'Program outcome');
+  $(b.dataset.add).querySelector('.list-item:last-child input').focus(); persist();
+});
+
+/* ---------- form binding ---------- */
+const form = $('intake');
+['openDay', 'dueDay', 'postDay'].forEach(id => DAYS.forEach(d => { const o = document.createElement('option'); o.textContent = d; $(id).append(o); }));
+function fill() {
+  const I = P.intake;
+  for (const el of form.elements) {
+    if (!el.name || el.dataset.list) continue;
+    if (el.type === 'radio') el.checked = I[el.name] === el.value;
+    else if (el.type === 'checkbox') el.checked = !!I[el.name];
+    else if (I[el.name] !== undefined) el.value = I[el.name];
+  }
+  renderList('cloList', I.clo, 'Approved outcome'); renderList('ploList', I.plo, 'Program outcome');
+  document.querySelectorAll('.prefill').forEach(x => x.remove());
+  (P.prefilled || []).forEach(n => { const lab = form.querySelector(`label[for="${n}"]`); if (lab) lab.insertAdjacentHTML('beforeend', '<span class="prefill">From syllabus: please check</span>'); });
+  if (P.banner) $('bannerInfo').textContent = 'Image added: ' + P.banner.w + ' by ' + P.banner.h + ' pixels.';
+  sync();
+}
+form.addEventListener('input', e => {
+  const el = e.target; if (!el.name || el.dataset.list) return;
+  P.intake[el.name] = el.type === 'checkbox' ? el.checked : el.value;
+  if (P.prefilled?.includes(el.id)) { P.prefilled = P.prefilled.filter(x => x !== el.id); el.labels?.[0]?.querySelector('.prefill')?.remove(); }
+  sync(); persist();
+});
+function sync() {
+  const I = P.intake;
+  $('cloBox').classList.toggle('hidden', I.cloStatus !== 'yes');
+  $('cloUnsure').classList.toggle('hidden', I.cloStatus !== 'unsure');
+  $('cloNone').classList.toggle('hidden', I.cloStatus !== 'no');
+  if (I.cloStatus === 'yes' && !I.clo.length) { I.clo.push(''); renderList('cloList', I.clo, 'Approved outcome'); }
+  $('liveBox').classList.toggle('hidden', !/live|Hybrid|Face/.test(I.format || ''));
+  $('storyBox').classList.toggle('hidden', I.story === 'no');
+  $('bannerRights').classList.toggle('hidden', !P.banner);
+  $('taslBox').classList.toggle('hidden', !!I.bannerOwn);
+  $('scheduleCheck').textContent = scheduleNote();
+}
+function weeksBetween(a, b) { return Math.floor((new Date(b) - new Date(a)) / 864e5 / 7) + 1; }
+function breakWeeks() { return (P.intake.breaks || '').split('\n').filter(s => s.trim()).length; }
+function scheduleNote() {
+  const I = P.intake;
+  if (!I.start || !I.end || !I.modules) return '';
+  if (new Date(I.end) <= new Date(I.start)) return 'The end date must come after the start date.';
+  const w = weeksBetween(I.start, I.end) - breakWeeks();
+  return w >= +I.modules ? `About ${w} teaching weeks for ${I.modules} modules.` : `Only about ${w} teaching weeks for ${I.modules} modules. Check the dates or the number of modules.`;
+}
+
+/* ---------- validation ---------- */
+function validate() {
+  const I = P.intake, errs = [];
+  const need = (id, msg) => { const el = $(id); const bad = !String(I[id] || '').trim(); el.setAttribute('aria-invalid', bad); if (bad) errs.push([id, msg]); };
+  need('prefix', 'Enter the course prefix.'); need('number', 'Enter the course number.'); need('credits', 'Enter the credit hours.');
+  need('title', 'Enter the course title.'); need('catalog', 'Paste the catalog description.');
+  if (!I.cloStatus) errs.push(['cloQ', 'Say whether the course has university-approved outcomes.']);
+  if (I.cloStatus === 'unsure') errs.push(['cloQ', 'Find out whether the course has university-approved outcomes before building the map.']);
+  if (I.cloStatus === 'yes' && !I.clo.some(s => s.trim())) errs.push(['cloList', 'Enter the approved outcomes.']);
+  if (!I.plo.some(s => s.trim())) errs.push(['ploList', 'Enter at least one program outcome.']);
+  need('vision', 'Describe your vision for the course.'); need('modules', 'Enter the number of modules.');
+  need('start', 'Enter the start date.'); need('end', 'Enter the end date.');
+  if (I.start && I.end && I.modules) {
+    if (new Date(I.end) <= new Date(I.start)) errs.push(['end', 'The end date must come after the start date.']);
+    else if (weeksBetween(I.start, I.end) - breakWeeks() < +I.modules) errs.push(['modules', 'The modules do not fit between the start and end dates.']);
+  }
+  need('format', 'Choose the delivery format.'); need('iname', 'Enter the instructor name.'); need('iemail', 'Enter the instructor email.');
+  if (I.iemail && !/^\S+@\S+\.\S+$/.test(I.iemail)) errs.push(['iemail', 'Check the email address.']);
+  if (P.banner && !I.bannerOwn && !I.bannerRightsOk) errs.push(['banner', 'Confirm you have the rights to the banner image, or remove it.']);
+  if (P.banner && !I.bannerOwn && !(I.tTitle && I.tAuthor && I.tSource && I.tLicense)) errs.push(['tTitle', 'Add the banner image credit (title, author, source, license), or mark it as your own photo.']);
+  return errs;
+}
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const errs = validate(), box = $('errSummary');
+  if (errs.length) {
+    box.innerHTML = '<strong>Please fix ' + errs.length + (errs.length > 1 ? ' items' : ' item') + ':</strong><ul>' + errs.map(([id, m]) => `<li><a href="#${id}">${m}</a></li>`).join('') + '</ul>';
+    box.classList.remove('hidden'); box.focus(); return;
+  }
+  box.classList.add('hidden');
+  P.stage = Math.max(P.stage, 2); persist(); flush(); go(2);
+});
+
+/* ---------- syllabus pre-fill ---------- */
+async function fileText(f) {
+  const buf = await f.arrayBuffer();
+  if (/\.docx$/i.test(f.name)) return (await mammoth.extractRawText({ arrayBuffer: buf })).value;
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise; let t = '';
+  for (let i = 1; i <= pdf.numPages; i++) t += (await (await pdf.getPage(i)).getTextContent()).items.map(x => x.str).join(' ') + '\n';
+  return t;
+}
+$('btnPrefill').onclick = async () => {
+  const f = $('syllabusFile').files[0]; const st = $('prefillStatus');
+  if (!f) { st.textContent = 'Choose a syllabus file first.'; return; }
+  try {
+    st.textContent = 'Reading the syllabus...';
+    const text = (await fileText(f)).slice(0, 60000);
+    st.textContent = 'Finding course details (this can take a minute)...';
+    const j = await llm([
+      { role: 'system', content: 'You extract course details from a university syllabus. Return only JSON. Copy text verbatim; never invent. Use null for anything not present. Never include student names or student information.' },
+      { role: 'user', content: 'Return JSON with keys: prefix, number, title, credits, catalog (catalog description verbatim), clo (array of course learning outcomes verbatim), plo (array of program outcomes verbatim), format (one of "Online asynchronous","Online with live sessions","Hybrid","Face-to-face"), live, iname, ititle, iemail, hours, materials (required texts and materials as one string).\n\nSYLLABUS:\n' + text }
+    ], { json: true, max: 3000 });
+    const I = P.intake, got = [];
+    for (const k of ['prefix', 'number', 'title', 'credits', 'catalog', 'format', 'live', 'iname', 'ititle', 'iemail', 'hours', 'materials']) {
+      if (j[k] && !String(I[k] || '').trim()) { I[k] = String(j[k]); got.push(k); }
+    }
+    if (Array.isArray(j.plo) && j.plo.length && !I.plo.some(s => s.trim())) { I.plo = j.plo; got.push('ploList'); }
+    if (Array.isArray(j.clo) && j.clo.length && !I.clo.some(s => s.trim())) {
+      I.clo = j.clo; I.syllabusClo = true;
+      st.textContent = '';
+      alertNote('The syllabus lists course learning outcomes. Are they the university-approved outcomes? If so, choose "Yes" under Outcomes; they have been placed there for you to check.');
+    }
+    P.prefilled = [...new Set([...(P.prefilled || []), ...got])];
+    persist(); fill();
+    st.textContent = got.length ? `Filled in ${got.length} items. Each is marked "From syllabus: please check."` : 'Nothing new was found to fill in.';
+  } catch (e) { st.textContent = 'Could not read the syllabus: ' + e.message; }
+};
+function alertNote(msg) {
+  const n = document.createElement('div'); n.className = 'note'; n.setAttribute('role', 'status'); n.textContent = msg;
+  $('prefillStatus').parentElement.after(n);
+}
+
+/* ---------- banner image ---------- */
+$('banner').onchange = async () => {
+  const f = $('banner').files[0]; if (!f) return;
+  const url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
+  const img = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = url; });
+  if (img.naturalWidth < 1224) { $('bannerInfo').textContent = `This image is ${img.naturalWidth} pixels wide. Please choose one at least 1224 pixels wide.`; $('banner').value = ''; return; }
+  P.banner = { name: f.name, w: img.naturalWidth, h: img.naturalHeight, data: url };
+  $('bannerInfo').textContent = 'Image added: ' + img.naturalWidth + ' by ' + img.naturalHeight + ' pixels.';
+  persist(); sync();
+};
+
+/* ---------- saving ---------- */
+let t;
+function persist() {
+  P.saved = new Date().toISOString();
+  clearTimeout(t); t = setTimeout(flush, 300);
+}
+function flush() {
+  clearTimeout(t);
+  try { localStorage.setItem(STORE, JSON.stringify(P)); $('saveState').textContent = 'Saved in this browser'; }
+  catch { $('saveState').textContent = 'Browser storage is full. Use Save project.'; }
+}
+$('btnSave').onclick = () => {
+  const I = P.intake, name = [I.prefix, I.number].filter(Boolean).join(' ') || 'course';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(P, null, 2)], { type: 'application/json' }));
+  a.download = name + ' - Course Builder project.json'; a.click(); URL.revokeObjectURL(a.href);
+};
+$('btnOpen').onclick = () => $('openFile').click();
+$('openFile').onchange = async () => {
+  const f = $('openFile').files[0]; if (!f) return;
+  try { const j = JSON.parse(await f.text()); if (!j.intake) throw 0; P = Object.assign(blank(), j); persist(); fill(); go(1); $('saveState').textContent = 'Opened ' + f.name; }
+  catch { $('saveState').textContent = 'That file is not a Course Builder project.'; }
+  $('openFile').value = '';
+};
+
+/* ---------- steps ---------- */
+function go(n) {
+  document.querySelectorAll('nav.steps button').forEach(b => { const s = +b.dataset.step; b.disabled = s > P.stage; b.toggleAttribute('aria-current', s === n); if (s === n) b.setAttribute('aria-current', 'step'); });
+  $('step1').classList.toggle('hidden', n !== 1); $('step2').classList.toggle('hidden', n !== 2);
+  $('main').focus();
+}
+document.querySelectorAll('nav.steps button').forEach(b => b.onclick = () => go(+b.dataset.step));
+
+addEventListener('pagehide', flush);
+fill(); go(1);
+if (!KEY) $('saveState').textContent = 'Add your API key under AI settings';
+}
+</script>
+</body>
+</html>

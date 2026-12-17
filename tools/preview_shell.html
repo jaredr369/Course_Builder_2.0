@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course Template Preview</title>
+<meta name="claude:search" content="A Canvas-style preview of a Texas A&amp;M course template built from a Canvas course export package. Browse modules, open pages, discussions, assignments and quizzes, and see attached Canvas rubrics and quiz questions without importing into Canvas. Looks like the Canvas LMS course view with a maroon navigation rail.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&display=swap');
+:root{color-scheme:light;--ink:#2d3b45;--muted:#6b7780;--rule:#c7cdd1;--soft:#f5f5f5;--link:#0770a3;--maroon:#500000}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Lato,"Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.note{background:#fff8e5;border-bottom:1px solid #f0d9a6;font-size:13px;padding:6px 16px;color:#5c4a12}
+.shell{display:grid;grid-template-columns:64px 190px minmax(0,1fr);min-height:calc(100vh - 31px)}
+.rail{background:var(--maroon);display:flex;flex-direction:column;align-items:center;padding-top:14px;gap:18px;color:#fff}
+.rail .logo{font-weight:700;font-size:13px;border:2px solid #fff;border-radius:4px;padding:4px 5px}
+.rail i{font-size:26px;opacity:.9}
+.cnav{border-right:1px solid var(--rule);padding:18px 0}
+.cnav a{display:block;padding:6px 18px;color:var(--link);text-decoration:none;border-left:4px solid transparent}
+.cnav a.on{color:var(--ink);border-left-color:var(--ink);font-weight:700}
+.cnav a:focus-visible,.mod a:focus-visible,.seq a:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.main{padding:0 32px 48px}
+.crumb{border-bottom:1px solid var(--rule);padding:14px 0;font-size:14px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.crumb a{color:var(--link);text-decoration:none}
+.well{max-width:1000px;padding-top:20px}
+.content img{max-width:100%;height:auto}
+h1.ttl{font-weight:300;font-size:2.1em;line-height:1.2;margin:8px 0 16px}
+.badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:#eef0f2;color:var(--muted);margin-left:8px;vertical-align:middle;font-weight:400}
+@media(max-width:760px){.shell{grid-template-columns:minmax(0,1fr)}.rail{display:none}.cnav{border-right:0;border-bottom:1px solid var(--rule);padding:6px 8px;display:flex;flex-wrap:wrap}.cnav a{border-left:0;border-bottom:3px solid transparent;padding:6px 10px}.cnav a.on{border-bottom-color:var(--ink)}.main{padding:0 16px 40px}}
+</style>
+<div class="note">Preview only, generated from Course-Template-TAMU.imscc. It approximates the course after import; Canvas is still the final check for editor behavior, SpeedGrader, dates, groups, and the course menu tools. Files such as the sample Word reading open only in Canvas.</div>
+<div class="shell">
+  <nav class="rail" aria-label="Global navigation"><span class="logo">TAMU</span><i class="ti ti-user-circle" aria-hidden="true"></i><i class="ti ti-layout-dashboard" aria-hidden="true"></i><i class="ti ti-books" aria-hidden="true"></i><i class="ti ti-calendar" aria-hidden="true"></i><i class="ti ti-inbox" aria-hidden="true"></i></nav>
+  <nav class="cnav" id="cnav" aria-label="Course navigation">
+    <a href="#home" data-r="home">Home</a><a href="#modules" data-r="modules">Modules</a><a href="#syllabus" data-r="syllabus">Simple Syllabus</a><a href="#card" data-r="card">Course Card</a>
+  </nav>
+  <main class="main"><div class="crumb" id="crumb"></div><div class="well" id="view"></div></main>
+</div>
+<style>
+.mod{border:1px solid var(--rule);border-radius:4px;margin:0 0 20px}
+.mod>h2{margin:0;background:var(--soft);font-size:16px;padding:12px 16px;border-bottom:1px solid var(--rule)}
+.mod a{display:flex;gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid #e8eaec;color:var(--ink);text-decoration:none}
+.mod a:hover{background:#f9fafa}.mod a:last-child{border-bottom:0}
+.mod a i{font-size:20px;color:var(--muted)}
+.mod .meta{font-size:13px;color:var(--muted)}
+.mod .sub{padding:10px 16px;font-weight:700;border-bottom:1px solid #e8eaec;background:#fbfbfb}
+.ahead{display:flex;flex-wrap:wrap;gap:8px 28px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:10px 0;margin:0 0 20px;font-size:14px}
+.ahead b{font-weight:700}
+.rub{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}
+.rub caption{text-align:left;font-weight:700;padding:0 0 8px;font-size:16px}
+.rub th,.rub td{border:1px solid var(--rule);padding:8px;vertical-align:top;text-align:left}
+.rub thead th{background:var(--soft)}
+.rates{display:flex}.rate{flex:1;border-left:1px solid #e1e4e6;padding:0 8px}.rate:first-child{border-left:0;padding-left:0}
+.rate .p{font-weight:700}.rate .l{font-weight:700;font-size:13px}.rate .d{font-size:12px;color:var(--muted)}
+.pts{white-space:nowrap;text-align:right!important}
+.rubbox{margin-top:28px}
+.rubbox summary{cursor:pointer;color:var(--link);font-weight:700}
+.qz{border:1px solid var(--rule);border-radius:4px;margin:0 0 16px}
+.qz header{background:var(--soft);display:flex;justify-content:space-between;padding:8px 14px;font-weight:700;border-bottom:1px solid var(--rule);font-size:14px}
+.qz .qb{padding:12px 14px}
+.qz label{display:flex;gap:10px;padding:6px 0;border-top:1px solid #eef0f2}
+.qz label.ok{color:#0b7a3e;font-weight:700}
+.seq{display:flex;justify-content:space-between;border-top:1px solid var(--rule);margin-top:36px;padding-top:14px;gap:12px}
+.seq a{background:var(--soft);border:1px solid var(--rule);border-radius:4px;padding:8px 16px;color:var(--ink);text-decoration:none}
+.empty{border:1px dashed var(--rule);border-radius:4px;padding:28px;color:var(--muted);text-align:center}
+.card{width:262px;border:1px solid var(--rule);border-radius:4px;overflow:hidden;box-shadow:0 2px 5px rgba(0,0,0,.1)}
+.card img{display:block;width:100%;height:auto}.card div{padding:10px 12px;font-size:14px}
+@media(max-width:600px){.rates{flex-direction:column}.rate{border-left:0;border-top:1px solid #e1e4e6;padding:6px 0}.rate:first-child{border-top:0}}
+</style>
+<script>
+{
+const D = /*DATA*/null;
+const view = document.getElementById('view'), crumb = document.getElementById('crumb');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICON = {page:'ti-file-text', discussion:'ti-messages', assignment:'ti-clipboard-text', quiz:'ti-rocket'};
+const bySlug = {}; Object.values(D.items).forEach(i => { if (i.slug) bySlug[i.slug] = i.id; });
+const seq = []; D.modules.forEach(m => m.items.forEach(x => x.ref && seq.push(x.ref)));
+const moduleOf = id => D.modules.find(m => m.items.some(x => x.ref === id));
+const SUB = {online_upload:'a file upload', online_text_entry:'a text entry box', discussion_topic:'a discussion post', online_quiz:'a quiz'};
+const fmt = n => String(parseFloat(n));
+
+function setCrumb(parts) {
+  crumb.innerHTML = [`<a href="#home">${esc(D.title)}</a>`].concat(parts.map(p => p[1] ? `<a href="${p[1]}">${esc(p[0])}</a>` : esc(p[0]))).join(' <span aria-hidden="true">›</span> ');
+}
+function navOn(r) { document.querySelectorAll('#cnav a').forEach(a => a.classList.toggle('on', a.dataset.r === r)); }
+
+function rubricHTML(r) {
+  if (!r) return '';
+  const rows = r.criteria.map(c => `<tr><th scope="row">${esc(c.name)}</th><td><div class="rates">${c.ratings.map(x =>
+    `<div class="rate"><div class="p">${fmt(x.points)} pts</div><div class="l">${esc(x.label)}</div><div class="d">${esc(x.desc)}</div></div>`).join('')}</div></td><td class="pts">${fmt(c.points)} pts</td></tr>`).join('');
+  return `<table class="rub"><caption>${esc(r.title)}</caption><thead><tr><th scope="col">Criteria</th><th scope="col">Ratings</th><th scope="col" class="pts">Pts</th></tr></thead><tbody>${rows}<tr><td colspan="3" class="pts"><b>Total Points: ${fmt(r.total)}</b></td></tr></tbody></table>`;
+}
+function seqHTML(id) {
+  const i = seq.indexOf(id); if (i < 0) return '';
+  const p = seq[i - 1], n = seq[i + 1];
+  return `<div class="seq">${p ? `<a href="#item-${p}">‹ Previous</a>` : '<span></span>'}${n ? `<a href="#item-${n}">Next ›</a>` : '<span></span>'}</div>`;
+}
+function showItem(id) {
+  const it = D.items[id]; if (!it) return showModules();
+  const m = moduleOf(id);
+  if (id === D.front) setCrumb([]); else setCrumb([['Modules', '#modules']].concat(m ? [[m.title, '#modules-' + m.id.slice(1, 9)]] : []).concat([[it.title]]));
+  navOn(id === D.front ? 'home' : 'modules');
+  let h = id === D.front ? '' : `<h1 class="ttl">${esc(it.title)}${it.published ? '' : '<span class="badge">Unpublished</span>'}</h1>`;
+  const a = it.asg;
+  if (it.kind === 'assignment' && a) h += `<div class="ahead"><span><b>Points</b> ${fmt(a.points)}</span><span><b>Submitting</b> ${esc(SUB[a.submission] || a.submission)}</span>${a.groupwork ? '<span><b>Group assignment</b> Project Groups</span>' : ''}<span><b>Due</b> No due date</span></div>`;
+  if (it.kind === 'discussion' && a) h += `<div class="ahead"><span><b>Graded discussion</b> ${fmt(a.points)} points possible</span><span><b>Group</b> ${esc(a.group)}</span></div>`;
+  h += `<div class="content">${it.body}</div>`;
+  if (it.kind === 'assignment' && a) h += `<div class="rubbox">${rubricHTML(a.rubric)}</div>`;
+  if (it.kind === 'discussion' && a && a.rubric) h += `<details class="rubbox"><summary>Show Rubric (opened from the Options menu in Canvas)</summary>${rubricHTML(a.rubric)}</details>`;
+  if (it.kind === 'quiz') {
+    h += `<div class="ahead"><span><b>Points</b> ${fmt(a.points)}</span><span><b>Questions</b> ${it.questions.length}</span><span><b>Allowed attempts</b> ${it.attempts === '-1' ? 'Unlimited' : esc(it.attempts)}</span></div>`;
+    h += `<h2 style="font-size:18px;margin:24px 0 10px">Question preview <span class="badge">Correct answers shown for review</span></h2>` +
+      it.questions.map((q, qi) => `<div class="qz"><header><span>Question ${qi + 1}</span><span>${esc(q.points)} pts</span></header><div class="qb">${q.text}${q.choices.map((c, ci) =>
+        `<label class="${ci === q.correct ? 'ok' : ''}"><input type="radio" disabled ${ci === q.correct ? 'checked' : ''}> ${esc(c)}${ci === q.correct ? ' (correct)' : ''}</label>`).join('')}</div></div>`).join('');
+  }
+  view.innerHTML = h + seqHTML(id);
+  window.scrollTo(0, 0);
+}
+function showModules(focus) {
+  setCrumb([['Modules']]); navOn('modules');
+  view.innerHTML = D.modules.map(m => `<section class="mod" id="modules-${m.id.slice(1, 9)}"><h2>${esc(m.title)}${m.published ? '' : '<span class="badge">Unpublished</span>'}</h2>${m.items.map(x => {
+    if (x.sub) return `<div class="sub">${esc(x.sub)}</div>`;
+    const it = D.items[x.ref], a = it.asg;
+    const meta = [a ? fmt(a.points) + ' pts' : '', it.published ? '' : 'Unpublished'].filter(Boolean).join(' · ');
+    return `<a href="#item-${it.id}"><i class="ti ${ICON[it.kind]}" aria-hidden="true"></i><span><span>${esc(it.title)}</span>${meta ? `<br><span class="meta">${meta}</span>` : ''}</span></a>`;
+  }).join('')}</section>`).join('');
+  const el = focus && document.getElementById(focus);
+  el ? el.scrollIntoView() : window.scrollTo(0, 0);
+}
+function showSyllabus() {
+  setCrumb([['Simple Syllabus']]); navOn('syllabus');
+  view.innerHTML = `<h1 class="ttl">Simple Syllabus</h1><div class="empty">In a real course shell, the Simple Syllabus tool opens here. The homepage Syllabus button points to the Canvas Syllabus page; faculty can change that link to their Simple Syllabus tool.</div>`;
+}
+function showCard() {
+  setCrumb([['Course Card']]); navOn('card');
+  view.innerHTML = `<h1 class="ttl">Course Card on the Dashboard</h1><div class="card"><img src="course_image/Course-Card.png" alt="Course card showing the course title and code on a maroon band"><div><b>[PREFIX ###]: [Course Title]</b><br><span style="color:var(--muted)">[Semester Year]</span></div></div>`;
+}
+function route() {
+  const h = location.hash.slice(1);
+  if (!h || h === 'home') return showItem(D.front);
+  if (h === 'syllabus') return showSyllabus();
+  if (h === 'card') return showCard();
+  if (h === 'modules') return showModules();
+  if (h.startsWith('modules-')) return showModules(h);
+  if (h.startsWith('item-')) return showItem(h.slice(5));
+}
+view.addEventListener('click', e => {
+  const a = e.target.closest('a'); if (!a) return;
+  const href = a.getAttribute('href') || '';
+  let m;
+  if ((m = href.match(/\$WIKI_REFERENCE\$\/pages\/([a-z0-9-]+)/))) { e.preventDefault(); location.hash = 'item-' + bySlug[m[1]]; }
+  else if ((m = href.match(/\$CANVAS_OBJECT_REFERENCE\$\/modules\/g([0-9a-f]{8})/))) { e.preventDefault(); location.hash = 'modules-' + m[1]; }
+  else if ((m = href.match(/\$CANVAS_OBJECT_REFERENCE\$\/\w+\/(g[0-9a-f]+)/))) { e.preventDefault(); location.hash = 'item-' + m[1]; }
+  else if (href.includes('assignments/syllabus')) { e.preventDefault(); location.hash = 'syllabus'; }
+  else if (/\$CANVAS_COURSE_REFERENCE\$\/modules$/.test(href)) { e.preventDefault(); location.hash = 'modules'; }
+  else if (href.includes('$IMS-CC-FILEBASE$') || href.startsWith('[') || href === '#') { e.preventDefault(); }
+  else if (/^https?:/.test(href)) a.target = '_blank';
+});
+window.addEventListener('hashchange', route);
+route();
+}
+</script>
+</body>
+</html>

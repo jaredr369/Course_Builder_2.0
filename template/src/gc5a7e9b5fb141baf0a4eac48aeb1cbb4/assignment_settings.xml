@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<assignment identifier="gc5a7e9b5fb141baf0a4eac48aeb1cbb4" xmlns="http://canvas.instructure.com/xsd/cccv1p0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://canvas.instructure.com/xsd/cccv1p0 https://canvas.instructure.com/xsd/cccv1p0.xsd">
+  <title>M1: Assignment | [Title]</title>
+  <time_zone_edited>Central Time (US &amp; Canada)</time_zone_edited>
+  <due_at/>
+  <lock_at/>
+  <unlock_at/>
+  <module_locked>false</module_locked>
+  <assignment_group_identifierref>gac853e64b8afe4cee0b315a024282490</assignment_group_identifierref>
+  <workflow_state>published</workflow_state>
+  <assignment_overrides>
+  </assignment_overrides>
+  <allowed_extensions></allowed_extensions>
+  <has_group_category>false</has_group_category>
+  <rubric_identifierref>g7c50d369c999bc7420637c4fff9b9ee8</rubric_identifierref>
+  <rubric_use_for_grading>true</rubric_use_for_grading>
+  <rubric_hide_score_total>false</rubric_hide_score_total>
+  <points_possible>50.0</points_possible>
+  <grading_type>points</grading_type>
+  <all_day>false</all_day>
+  <submission_types>online_upload</submission_types>
+  <peer_reviews>false</peer_reviews>
+  <grade_group_students_individually>false</grade_group_students_individually>
+  <omit_from_final_grade>false</omit_from_final_grade>
+  <post_to_sis>false</post_to_sis>
+  <post_policy>
+    <post_manually>false</post_manually>
+  </post_policy>
+</assignment>

@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<modules xmlns="http://canvas.instructure.com/xsd/cccv1p0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://canvas.instructure.com/xsd/cccv1p0 https://canvas.instructure.com/xsd/cccv1p0.xsd">
+  <module identifier="g117c8b27c7ce0f8bf5ea98df79f906ad">
+    <title>Getting Started</title>
+    <workflow_state>active</workflow_state>
+    <position>1</position>
+    <require_sequential_progress>false</require_sequential_progress>
+    <locked>false</locked>
+    <items>
+      <item identifier="gf541be490282f997a28414ed0a23b209">
+        <content_type>WikiPage</content_type>
+        <workflow_state>active</workflow_state>
+        <title>Welcome to [Course Code]: [Course Title]</title>
+        <identifierref>ga2229f948f9b1de7dad187ddab9c88ed</identifierref>
+        <position>1</position>
+        <indent>0</indent>
+      </item>
+      <item identifier="g9f29019dc88be1ec46dde85b46662926">
+        <content_type>WikiPage</content_type>
+        <workflow_state>active</workflow_state>
+        <title>Meet Your Instructor</title>
+        <identifierref>gab68569e02f2f602d1acde3922805dbb</identifierref>
+        <position>2</position>
+        <indent>0</indent>
+      </item>
+      <item identifier="g304fcd50421f1cb6e86d45593ed19958">
+        <content_type>DiscussionTopic</content_type>
+        <workflow_state>active</workflow_state>
+        <title>General Q&amp;A</title>
+        <identifierref>g550c2f5f5f49dcd7328e3f9a272f493d</identifierref>
+        <position>3</position>
+        <indent>0</indent>
+      </item>
+      <item identifier="ge5ec6dc2082ee19fc23a6ddefb0826c9">
+        <content_type>ContextModuleSubHeader</content_type>
+        <workflow_state>active</workflow_state>
+        <title>Learning Activities</title>
+        <position>4</position>
+        <indent>0</indent>
+      </item>
+      <item identifier="gbcd77437924c54e282f28b9d587c726c">
+        <content_type>DiscussionTopic</content_type>
+        <workflow_state>active</workflow_state>
+        <title>Discussion | Class Introductions</title>
+        <identifierref>g7084ae5eeaf4c95b0017cce1658b6e30</identifierref>
+        <position>5</position>
+        <indent>0</indent>
+      </item>
+      <item identifier="g26a4c6e74b89780f9875ec45b2b2e0e2">
+        <content_type>Quizzes::Quiz</content_type>
+        <workflow_state>active</workflow_state>
+        <title>Quiz | Syllabus Acknowledgement</title>
+        <identifierref>g0e8e7c8b3e5ba76a7fc7be8715ba777b</identifierref>
+        <position>6</position>
+        <indent>0</indent>
+      </item>
+    </items>
+  </module>
+  <module identifier="g4a66ecf300830956e9f775e02e5061ed">
+    <title>Module 1: [Module Title]</title>
+    <workflow_state>active</workflow_state>
+    <position>2</position>
+    <require_sequential_progress>false</require_sequential_progress>
+    <locked>false</locked>
+    <items>
+      <item identifier="g036a1d5b23637b612734ad371540c1d3">
+        <content_type>WikiPage</content_type>
+        <workflow_state>active</workflow_state>
+        <title>M1: Overview</title>
+        <identifierref>g7445e7d3b5257930409a4a7840fec5a5</identifierref>
+        <position>1</position>
+        <indent>0</indent>
+      </item>
+      <item identifier="g58a4df583dbc002471e09b6991769a79">
+        <content_type>ContextModuleSubHeader</content_type>
+        <workflow_state>active</workflow_state>
+        <title>Learning Activities</title>
+        <position>2</position>
+        <indent>0</indent>
+      </item>
+      <item identifier="g8ad2c8b6d92b6f83f39a69fea0576834">
+        <content_type>DiscussionTopic</content_type>
+        <workflow_state>active</workflow_state>
+        <title>M1: Discussion | [Title]</title>
+        <identifierref>g659d3173d738360c5a1366b275bd716f</identifierref>
+        <position>3</position>
+        <indent>0</indent>
+      </item>
+      <item identifier="gfc796adfc2eab6cdb604fb26b6b089dd">
+        <content_type>Assignment</content_type>
+        <workflow_state>active</workflow_state>
+        <title>M1: Assignment | [Title]</title>
+        <identifierref>gc5a7e9b5fb141baf0a4eac48aeb1cbb4</identifierref>
+        <position>4</position>
+        <indent>0</indent>
+      </item>
+    </items>
+  </module>
+  <module identifier="gad97cfdc9aaf837d616489c5360be6de">
+    <title>Module 2: [Module Title]</title>
+    <workflow_state>active</workflow_state>
+    <position>3</position>
+    <require_sequential_progress>false</require_sequential_progress>
+    <locked>false</locked>
+    <items>
+      <item identifier="gf86f834cbbf2d9f7dffab73dc6e368ae">
+        <content_type>WikiPage</content_type>
+        <workflow_state>active</workflow_state>
+        <title>M2: Overview</title>
+        <identifierref>g46ca03666331e7cef584d1d5a5b46f71</identifierref>
+        <position>1</position>
+        <indent>0</indent>
+      </item>
+      <item identifier="g27de839df51d67f88608a95e41e0f9a4">
+        <content_type>WikiPage</content_type>
+        <workflow_state>active</workflow_state>
+        <title>M2: Interactive Reading | [Title]</title>
+        <identifierref>g3974cd92420c7bf36fabb6607e6eb498</identifierref>
+        <position>2</position>
+        <indent>0</indent>
+      </item>
+      <item identifier="g710f8564b11577f9a2dc8c481dcc087b">
+        <content_type>ContextModuleSubHeader</content_type>
+        <workflow_state>active</workflow_state>
+        <title>Learning Activities</title>
+        <position>3</position>
+        <indent>0</indent>
+      </item>
+      <item identifier="gc96bd4ecf274dc27450f82192e8a6131">
+        <content_type>Assignment</content_type>
+        <workflow_state>active</workflow_state>
+        <title>M2: Group Assignment | [Title]</title>
+        <identifierref>g3f9c11e7cf69d26a2007cb21f33e5b02</identifierref>
+        <position>4</position>
+        <indent>0</indent>
+      </item>
+      <item identifier="g076f40955ac6060855de1f11e62615ce">
+        <content_type>Quizzes::Quiz</content_type>
+        <workflow_state>active</workflow_state>
+        <title>M2: Quiz | [Title]</title>
+        <identifierref>g9e9328c03854d30059a6283b335e748a</identifierref>
+        <position>5</position>
+        <indent>0</indent>
+      </item>
+    </items>
+  </module>
+  <module identifier="gee3d9d8858f14b46d9c1524293f09e7f">
+    <title>Farewell</title>
+    <workflow_state>active</workflow_state>
+    <position>4</position>
+    <require_sequential_progress>false</require_sequential_progress>
+    <locked>false</locked>
+    <items>
+      <item identifier="gf87449aec2225e2508b211ba5e580f6d">
+        <content_type>WikiPage</content_type>
+        <workflow_state>active</workflow_state>
+        <title>Course Farewell</title>
+        <identifierref>ga236a6075765b639f4a711cac03ef124</identifierref>
+        <position>1</position>
+        <indent>0</indent>
+      </item>
+    </items>
+  </module>
+  <module identifier="g2dc0c8c4e99c764265fba4528c94735e">
+    <title>Student Resources</title>
+    <workflow_state>active</workflow_state>
+    <position>5</position>
+    <require_sequential_progress>false</require_sequential_progress>
+    <locked>false</locked>
+    <items>
+      <item identifier="g9b1346dcd54507867becfae47be308d2">
+        <content_type>WikiPage</content_type>
+        <workflow_state>active</workflow_state>
+        <title>Canvas Resources</title>
+        <identifierref>gc907808ab4546ee6018e5fbb094ff8de</identifierref>
+        <position>1</position>
+        <indent>0</indent>
+      </item>
+      <item identifier="ga4d0abfcf376dbf8c7d3adc69b60d7cf">
+        <content_type>WikiPage</content_type>
+        <workflow_state>active</workflow_state>
+        <title>University Resources</title>
+        <identifierref>g235184816b840b0da431c5eb19e5da95</identifierref>
+        <position>2</position>
+        <indent>0</indent>
+      </item>
+      <item identifier="g19afaedf9b71bb046277e2bd4227afcf">
+        <content_type>WikiPage</content_type>
+        <workflow_state>active</workflow_state>
+        <title>Mental Health Resources</title>
+        <identifierref>gda0e9799c692150d0637da5c0045214b</identifierref>
+        <position>3</position>
+        <indent>0</indent>
+      </item>
+    </items>
+  </module>
+  <module identifier="g8ec1e1efa3e191a4802d43d1c1ba7aa6">
+    <title>Instructor Resources (Faculty Only, Do Not Publish)</title>
+    <workflow_state>unpublished</workflow_state>
+    <position>6</position>
+    <require_sequential_progress>false</require_sequential_progress>
+    <locked>false</locked>
+    <items>
+      <item identifier="gca1f3ddf7ff6a65502d41c72f3c6c7a6">
+        <content_type>WikiPage</content_type>
+        <workflow_state>unpublished</workflow_state>
+        <title>Read Me First: Using This Template</title>
+        <identifierref>g2cbb61353cc1313abb0fdce560844f5a</identifierref>
+        <position>1</position>
+        <indent>0</indent>
+      </item>
+      <item identifier="g6848a4c14ade46abc78d035f6966d517">
+        <content_type>WikiPage</content_type>
+        <workflow_state>unpublished</workflow_state>
+        <title>Content Block Library</title>
+        <identifierref>g562534465530ab0ab52c6325bfa8c518</identifierref>
+        <position>2</position>
+        <indent>0</indent>
+      </item>
+      <item identifier="g698663560e3f77f67c79dbb10dfa6e53">
+        <content_type>WikiPage</content_type>
+        <workflow_state>unpublished</workflow_state>
+        <title>Syllabus Information for Simple Syllabus</title>
+        <identifierref>gb8aec92ec239503ffb1a9ac2757c131e</identifierref>
+        <position>3</position>
+        <indent>0</indent>
+      </item>
+      <item identifier="gf3199d9a92fe580ffa1505739bdccd95">
+        <content_type>WikiPage</content_type>
+        <workflow_state>unpublished</workflow_state>
+        <title>Story Guide</title>
+        <identifierref>g9fe6bf1d52ce6ca0a5335a5bf2c2b726</identifierref>
+        <position>4</position>
+        <indent>0</indent>
+      </item>
+      <item identifier="g84adde9783a613508544c5cabca7024b">
+        <content_type>WikiPage</content_type>
+        <workflow_state>unpublished</workflow_state>
+        <title>AI Practice Setup</title>
+        <identifierref>gd90b17e067a0d33d06003f34d0287b4a</identifierref>
+        <position>5</position>
+        <indent>0</indent>
+      </item>
+    </items>
+  </module>
+</modules>
