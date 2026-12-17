@@ -31,8 +31,8 @@ code{background:var(--soft);padding:1px 4px;border-radius:4px}
 <p>This page checks whether a web page in your browser can call the TAMU AI Chat API directly. Your key is sent only to the address below. The page does not save it or send it anywhere else.</p>
 
 <label for="base">API base URL</label>
-<input id="base" value="https://chat-api.tamu.ai/openai">
-<p class="hint">If the TAMU AI Chat API documentation lists a different base URL, paste it here. The page adds <code>/models</code> and <code>/chat/completions</code> to it.</p>
+<input id="base" value="https://chat.tamu.ai/api">
+<p class="hint">Start with this address. If test 1 reports error 404, change the address to <code>https://chat-api.tamu.ai/openai</code> and run the tests again. The Course Builder app tries both addresses on its own. The page adds <code>/models</code> and <code>/chat/completions</code> to the address.</p>
 
 <label for="key">API key</label>
 <input id="key" type="password" autocomplete="off" placeholder="sk-...">

@@ -62,6 +62,8 @@ dialog .bd{padding:4px 20px 20px}
 .cstep>div{flex:1}.cstep p{margin:4px 0}.ct{font-weight:700}
 .keyrow{display:flex;gap:8px;flex-wrap:wrap}.keyrow input{flex:1;min-width:220px;font:inherit;padding:9px 11px;border:1px solid #767676;border-radius:6px}
 #courseInfo:focus{outline:none}
+ol.tight{padding-left:22px;margin:4px 0}ol.tight li{margin:2px 0}
+.aiBanner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;background:#fff8e5;border:1px solid #e5c36b;border-radius:8px;padding:10px 14px;margin:0 0 20px}
 .prefill{background:#fff8e5;border:1px solid #e5c36b;border-radius:4px;font-size:12px;padding:0 6px;margin-left:6px;font-weight:400}
 </style>
 </head>
@@ -102,16 +104,26 @@ dialog .bd{padding:4px 20px 20px}
 
     <div class="connect" id="connectBox" aria-labelledby="connectH">
       <h3 id="connectH">Connect TAMU AI Chat</h3>
+      <div id="connSkipped" class="hidden">
+        <p><strong>Not connected yet.</strong> You can connect TAMU AI Chat at any time. You need the connection to fill in answers from a syllabus and to create the course map.</p>
+        <div class="row"><button type="button" class="alt small" id="btnShowSteps">Show the connection steps</button></div>
+      </div>
       <div id="connOff">
         <p>The app uses TAMU AI Chat to read your syllabus and to draft your course map. To connect it, copy a key from TAMU AI Chat, the same site you already sign in to with your NetID, and paste it below. If you keep "Remember my key on this computer" checked, you only need to do this once on each computer.</p>
         <div class="cstep"><span class="num" aria-hidden="true">1</span><div>
           <p class="ct">Open TAMU AI Chat</p>
           <p>Open TAMU AI Chat in a new tab and sign in with your NetID and password.</p>
-          <p><a class="btn alt small" href="https://tamu.ai/" target="_blank" rel="noopener">Open TAMU AI Chat (opens in a new tab)</a></p>
+          <p><a class="btn alt small" href="https://chat.tamu.ai/" target="_blank" rel="noopener">Open TAMU AI Chat (opens in a new tab)</a></p>
         </div></div>
         <div class="cstep"><span class="num" aria-hidden="true">2</span><div>
           <p class="ct">Copy your key</p>
-          <p>In TAMU AI Chat, click your name in the lower-left corner, then select <strong>Settings</strong>, then <strong>Account</strong>. Next to <strong>API keys</strong>, select <strong>Show</strong>. Select <strong>Create new secret key</strong>, and then copy the key.</p>
+          <ol class="tight">
+            <li>In TAMU AI Chat, click your name or profile picture in the lower-left corner, and choose <strong>Settings</strong>.</li>
+            <li>Select <strong>Account</strong>. Next to <strong>API keys</strong>, click <strong>Show</strong>.</li>
+            <li>Click <strong>Create new secret key</strong>. If a key is already listed, you can use that key instead.</li>
+            <li>Click the copy icon next to the key. The key starts with <code>sk-</code>.</li>
+          </ol>
+          <p>If you don't see API keys in your settings, contact your instructional designer.</p>
         </div></div>
         <div class="cstep"><span class="num" aria-hidden="true">3</span><div>
           <p class="ct"><label for="quickKey">Paste your key here</label></p>
@@ -289,6 +301,7 @@ dialog .bd{padding:4px 20px 20px}
 </section>
 
 <section id="step2" class="hidden">
+  <div class="aiBanner hidden" role="status"><span><strong>TAMU AI Chat is not connected.</strong> The app needs the connection to draft your course map. Connecting takes about a minute.</span><button type="button" class="small" data-go-connect>Connect TAMU AI Chat</button></div>
   <h2>Course map</h2>
   <p class="lead">This step is not built yet. When it is ready, the app will draft your course outcomes, modules, objectives, activities, grading, schedule, rubrics, course story, and AI practice plan for you to review.</p>
 </section>
@@ -298,9 +311,7 @@ dialog .bd{padding:4px 20px 20px}
   <div class="hd" id="dlgSetTitle">Connect TAMU AI Chat</div>
   <div class="bd">
     <p class="hint">Paste your TAMU AI Chat API key below. The app sends the key only to TAMU AI Chat and does not store it anywhere else.</p>
-    <label for="sBase">API address</label>
-    <p class="hint">Leave this address as it is unless the TAMU AI Chat guide gives a different one.</p>
-    <input id="sBase" type="url" value="https://chat-api.tamu.ai/openai">
+
     <label for="sKey">API key</label>
     <input id="sKey" type="password" autocomplete="off">
     <div class="choices"><label><input id="sRemember" type="checkbox"> Remember my key on this computer</label></div>
@@ -309,6 +320,11 @@ dialog .bd{padding:4px 20px 20px}
     <label for="sModel">Model</label>
     <p class="hint">The model is the AI system that writes the drafts. The list appears after the app checks your key.</p>
     <select id="sModel"><option value="">Check your key first to load the list</option></select>
+    <details style="margin:12px 0"><summary style="cursor:pointer;color:var(--g)">Advanced</summary>
+      <label for="sBase">API address</label>
+      <p class="hint">Leave this box empty, and the app finds the TAMU AI Chat address on its own. Enter an address only if your instructional designer or university IT gives you a different one.</p>
+      <input id="sBase" type="url" placeholder="Automatic">
+    </details>
     <div class="row"><button id="sDone" type="button">Done</button></div>
   </div>
 </dialog>
@@ -326,18 +342,45 @@ const blank = () => ({ version: 1, stage: 1, intake: { clo: [], plo: [''], openD
 let P = safe(() => JSON.parse(localStorage.getItem(STORE)), null) || blank();
 
 /* ---------- AI settings ---------- */
-let AI = Object.assign({ base: 'https://chat-api.tamu.ai/openai', model: '' }, safe(() => JSON.parse(localStorage.getItem(SCONF)), {}));
+let AI = Object.assign({ base: '', model: '', working: '' }, safe(() => JSON.parse(localStorage.getItem(SCONF)), {}));
+if (AI.base === 'https://chat-api.tamu.ai/openai') AI.base = '';   // old default; now found automatically
+const API_BASES = ['https://chat.tamu.ai/api', 'https://chat-api.tamu.ai/openai'];
+const SKIPKEY = 'tcb.skipAi';
+const saveAI = () => safe(() => localStorage.setItem(SCONF, JSON.stringify(AI)));
+// Calls TAMU AI Chat. Tries each known address until one answers, and remembers the one that works.
+async function tamuFetch(path, key, opts = {}, base = AI.base) {
+  const custom = (base || '').trim().replace(/\/+$/, '');
+  const bases = custom ? [custom] : (AI.working ? [AI.working, ...API_BASES.filter(b => b !== AI.working)] : API_BASES);
+  let lastErr;
+  for (const b of bases) {
+    let r;
+    try { r = await fetch(b + path, Object.assign({}, opts, { headers: Object.assign({ Authorization: 'Bearer ' + key }, opts.headers || {}) })); }
+    catch { lastErr = new Error('The app could not reach TAMU AI Chat. Check your internet connection and try again. If you are off campus, you may need to connect to the university VPN first.'); continue; }
+    const txt = await r.text();
+    if (r.status === 404 || r.status === 405) { lastErr = new Error('TAMU AI Chat was not found at ' + b + '. If you entered an address under Advanced, check it, or clear it so the app can find the address on its own.'); continue; }
+    if (r.status === 401 || r.status === 403) throw new Error('TAMU AI Chat did not accept this key. Check that you copied the whole key and that it has not been deleted, or create a new key.');
+    if (r.status === 429) throw new Error('TAMU AI Chat is limiting requests right now. Wait a minute, then try again.');
+    if (!r.ok) {
+      let msg = txt; try { const j = JSON.parse(txt); msg = j.detail || (j.error && (j.error.message || j.error)) || j.message || txt; if (typeof msg !== 'string') msg = JSON.stringify(msg); } catch {}
+      throw new Error('TAMU AI Chat returned an error (' + r.status + '). ' + String(msg).slice(0, 300));
+    }
+    let data; try { data = JSON.parse(txt); } catch { lastErr = new Error('TAMU AI Chat sent back a response the app could not read. Try again in a few minutes.'); continue; }
+    if (!custom && AI.working !== b) { AI.working = b; saveAI(); }
+    return data;
+  }
+  throw lastErr;
+}
 let KEY = safe(() => localStorage.getItem(SKEY), null) || safe(() => sessionStorage.getItem(SKEY), null) || '';
 
 async function llm(messages, { json = false, max = 4000 } = {}) {
   if (!KEY || !AI.model) { openSettings('To use this feature, connect TAMU AI Chat first: paste your key, check it, and choose a model.'); throw new Error('TAMU AI Chat is not connected yet'); }
-  const r = await fetch(AI.base.replace(/\/+$/, '') + '/chat/completions', {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: AI.model, messages, max_tokens: max, temperature: 0.3 })
+  const d = await tamuFetch('/chat/completions', KEY, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: AI.model, messages, max_tokens: max, temperature: 0.3, stream: false })
   });
-  if (!r.ok) throw new Error('TAMU AI Chat returned error ' + r.status + '. ' + (await r.text()).slice(0, 200));
-  const text = (await r.json()).choices[0].message.content;
+  const c = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+  if (c == null) throw new Error('TAMU AI Chat sent back an empty reply. Try again, or choose a different model in TAMU AI Chat settings.');
+  const text = (Array.isArray(c) ? c.map(x => x.text || '').join('') : String(c)).trim();
   if (!json) return text;
   const m = text.match(/\{[\s\S]*\}/);
   return JSON.parse(m ? m[0] : text);
@@ -353,22 +396,22 @@ function openSettings(msg) {
   $('sModel').value = AI.model;
   $('dlgSettings').showModal();
 }
-$('btnSettings').onclick = () => { if (KEY && AI.model) openSettings(); else { $('connectBox').scrollIntoView(); $('quickKey').focus(); } };
+$('btnSettings').onclick = () => { if (KEY && AI.model) openSettings(); else goConnect(); };
 function showConn() {
   const on = !!(KEY && AI.model);
   $('aiState').textContent = on ? 'Connected to TAMU AI Chat' : 'Not connected to TAMU AI Chat';
-  $('connOff').classList.toggle('hidden', on); $('connOn').classList.toggle('hidden', !on);
+  const skipped = !on && safe(() => localStorage.getItem(SKIPKEY) === '1', false);
+  $('connOff').classList.toggle('hidden', on || skipped); $('connSkipped').classList.toggle('hidden', !skipped); $('connOn').classList.toggle('hidden', !on);
+  document.querySelectorAll('.aiBanner').forEach(b => b.classList.toggle('hidden', on));
   $('btnSettings').textContent = on ? 'TAMU AI Chat settings' : 'Connect TAMU AI Chat';
   if (on) $('connState').innerHTML = '<strong>Connected.</strong> The app will use the model <strong></strong> to draft your course. You can change the model or disconnect below.';
   if (on) $('connState').querySelector('strong:last-child').textContent = AI.model;
 }
 const PREFER = [/claude.*(opus|sonnet)/i, /gpt-?5/i, /gpt-?4\.?1/i, /gpt-?4o/i, /gemini.*pro/i];
 function pickModel(ids) { for (const re of PREFER) { const m = ids.find(id => re.test(id)); if (m) return m; } return ids[0] || ''; }
-async function loadModels(key) {
-  const r = await fetch(AI.base.replace(/\/+$/, '') + '/models', { headers: { Authorization: 'Bearer ' + key } });
-  if (r.status === 401 || r.status === 403) throw new Error('TAMU AI Chat did not accept this key. Check that you copied the whole key, or create a new one.');
-  if (!r.ok) throw new Error('TAMU AI Chat returned error ' + r.status + '. Please try again in a few minutes.');
-  const j = await r.json(); return (j.data || j).map(m => m.id || m).filter(Boolean);
+async function loadModels(key, base) {
+  const j = await tamuFetch('/models', key, {}, base);
+  return (j.data || j.models || []).map(m => m.id || m.name || m).filter(x => typeof x === 'string');
 }
 $('btnQuick').onclick = async () => {
   const key = $('quickKey').value.trim(), st = $('quickStatus');
@@ -378,39 +421,40 @@ $('btnQuick').onclick = async () => {
     const ids = await loadModels(key);
     if (!ids.length) throw new Error('TAMU AI Chat accepted the key but listed no models. Contact your instructional designer for help.');
     KEY = key; AI.model = ids.includes(AI.model) ? AI.model : pickModel(ids);
-    safe(() => localStorage.setItem(SCONF, JSON.stringify(AI)));
+    saveAI();
     safe(() => { localStorage.removeItem(SKEY); sessionStorage.removeItem(SKEY); });
     safe(() => ($('quickRemember').checked ? localStorage : sessionStorage).setItem(SKEY, KEY));
     $('quickKey').value = ''; st.textContent = ''; showConn();
   } catch (e) {
-    st.textContent = e instanceof TypeError ? 'The app could not reach TAMU AI Chat. Check your internet connection and try again. If the problem continues, your browser may be blocking the connection; tell your instructional designer.' : e.message;
+    st.textContent = e.message;
   }
 };
 $('quickKey').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('btnQuick').click(); } });
 $('btnChangeModel').onclick = () => openSettings('To change the model, select Check key and load models, choose a model from the list, and select Done.');
 $('btnDisconnect').onclick = () => {
-  KEY = ''; AI.model = ''; safe(() => { localStorage.removeItem(SKEY); sessionStorage.removeItem(SKEY); localStorage.setItem(SCONF, JSON.stringify(AI)); });
+  KEY = ''; AI.model = ''; saveAI(); safe(() => { localStorage.removeItem(SKEY); sessionStorage.removeItem(SKEY); localStorage.removeItem(SKIPKEY); });
   showConn(); $('quickKey').focus();
 };
-$('skipAi').onclick = e => { e.preventDefault(); $('courseInfo').focus(); $('courseInfo').scrollIntoView(); };
+$('skipAi').onclick = e => { e.preventDefault(); safe(() => localStorage.setItem(SKIPKEY, '1')); showConn(); $('courseInfo').focus(); $('courseInfo').scrollIntoView(); };
+$('btnShowSteps').onclick = () => { safe(() => localStorage.removeItem(SKIPKEY)); showConn(); $('quickKey').focus(); };
+function goConnect() { go(1, false); safe(() => localStorage.removeItem(SKIPKEY)); showConn(); $('connectBox').scrollIntoView(); $('quickKey').focus(); }
+document.addEventListener('click', e => { if (e.target.closest('[data-go-connect]')) goConnect(); });
 $('sTest').onclick = async () => {
   $('sStatus').textContent = 'Checking the key...';
   try {
-    const r = await fetch($('sBase').value.replace(/\/+$/, '') + '/models', { headers: { Authorization: 'Bearer ' + $('sKey').value.trim() } });
-    if (!r.ok) throw new Error('error ' + r.status);
-    const j = await r.json(); const ids = (j.data || j).map(m => m.id || m).filter(Boolean);
+    const ids = await loadModels($('sKey').value.trim(), $('sBase').value);
     const sel = $('sModel'); sel.innerHTML = '';
     ids.forEach(id => { const o = document.createElement('option'); o.value = o.textContent = id; sel.append(o); });
     if (ids.includes(AI.model)) sel.value = AI.model;
     $('sStatus').textContent = 'The key works. ' + ids.length + ' models are available. Choose one from the list below.';
   } catch (e) {
-    $('sStatus').textContent = 'The app could not connect to TAMU AI Chat (' + e.message + '). Check that the whole key was copied, then try again.';
+    $('sStatus').textContent = e.message;
   }
 };
 $('sDone').onclick = () => {
-  AI.base = $('sBase').value.trim(); AI.model = $('sModel').value;
+  AI.base = $('sBase').value.trim(); AI.model = $('sModel').value || AI.model;
   KEY = $('sKey').value.trim();
-  safe(() => localStorage.setItem(SCONF, JSON.stringify(AI)));
+  saveAI();
   safe(() => { localStorage.removeItem(SKEY); sessionStorage.removeItem(SKEY); });
   if (KEY) safe(() => ($('sRemember').checked ? localStorage : sessionStorage).setItem(SKEY, KEY));
   $('dlgSettings').close(); showConn();
