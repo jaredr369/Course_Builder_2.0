@@ -48,6 +48,10 @@ button.small{padding:4px 10px;font-size:14px}
 .list-item{display:flex;gap:8px;margin:6px 0}
 .list-item input{flex:1}
 dialog{border:0;border-radius:10px;max-width:640px;width:calc(100% - 32px);padding:0;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+dialog.wide{max-width:760px}
+dialog{max-height:calc(100vh - 32px);overflow:auto}
+.wnav{justify-content:space-between}
+.linkbtn{background:none;border:0;color:var(--m);text-decoration:underline;padding:4px 0;cursor:pointer}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog .hd{background:var(--m);color:#fff;padding:14px 20px;font-weight:700;font-size:18px}
 dialog .bd{padding:4px 20px 20px}
@@ -92,47 +96,14 @@ ol.tight{padding-left:22px;margin:4px 0}ol.tight li{margin:2px 0}
 <section id="step1">
   <section id="welcome" aria-labelledby="welcomeH" class="intro">
     <h2 id="welcomeH">Welcome to the TAMU Course Builder</h2>
-    <p>The TAMU Course Builder helps you plan and build a Canvas course on your own. You answer questions about your course, and the app drafts a complete course plan for you to review. When you approve the plan, the app creates a course file that you can import into Canvas, along with a backup set of files that can rebuild the course by hand.</p>
-    <p class="lbl">How it works</p>
-    <ol>
-      <li><strong>Course information:</strong> You answer questions about your course on this page.</li>
-      <li><strong>Course map:</strong> The app drafts your course outcomes, modules, activities, grading, schedule, and rubrics.</li>
-      <li><strong>Review and approve:</strong> You comment on the course map, and the app revises it until you approve it.</li>
-      <li><strong>Build the course:</strong> The app creates the Canvas course file and the backup files.</li>
-    </ol>
-    <p>Your work is saved in this browser as you go. To keep a copy on your computer, or to continue on a different computer, select <strong>Save project</strong> at the top of the page.</p>
+    <p>The TAMU Course Builder helps you plan and build a Canvas course on your own. You answer questions about your course, the app drafts a course plan for you to review, and then the app creates a course file that you can import into Canvas. Your work is saved in this browser as you go, and you can select <strong>Save project</strong> at the top of the page to keep a copy on your computer.</p>
+    <p><button type="button" class="linkbtn" id="btnAbout">Read how the TAMU Course Builder works</button></p>
 
     <div class="connect" id="connectBox" aria-labelledby="connectH">
       <h3 id="connectH">Connect TAMU AI Chat</h3>
-      <div id="connSkipped" class="hidden">
-        <p><strong>Not connected yet.</strong> You can connect TAMU AI Chat at any time. You need the connection to fill in answers from a syllabus and to create the course map.</p>
-        <div class="row"><button type="button" class="alt small" id="btnShowSteps">Show the connection steps</button></div>
-      </div>
       <div id="connOff">
-        <p>The app uses TAMU AI Chat to read your syllabus and to draft your course map. To connect it, copy a key from TAMU AI Chat, the same site you already sign in to with your NetID, and paste it below. If you keep "Remember my key on this computer" checked, you only need to do this once on each computer.</p>
-        <div class="cstep"><span class="num" aria-hidden="true">1</span><div>
-          <p class="ct">Open TAMU AI Chat</p>
-          <p>Open TAMU AI Chat in a new tab and sign in with your NetID and password.</p>
-          <p><a class="btn alt small" href="https://chat.tamu.ai/" target="_blank" rel="noopener">Open TAMU AI Chat (opens in a new tab)</a></p>
-        </div></div>
-        <div class="cstep"><span class="num" aria-hidden="true">2</span><div>
-          <p class="ct">Copy your key</p>
-          <ol class="tight">
-            <li>In TAMU AI Chat, click your name or profile picture in the lower-left corner, and choose <strong>Settings</strong>.</li>
-            <li>Select <strong>Account</strong>. Next to <strong>API keys</strong>, click <strong>Show</strong>.</li>
-            <li>Click <strong>Create new secret key</strong>. If a key is already listed, you can use that key instead.</li>
-            <li>Click the copy icon next to the key. The key starts with <code>sk-</code>.</li>
-          </ol>
-          <p>If you don't see API keys in your settings, contact your instructional designer.</p>
-        </div></div>
-        <div class="cstep"><span class="num" aria-hidden="true">3</span><div>
-          <p class="ct"><label for="quickKey">Paste your key here</label></p>
-          <div class="keyrow"><input id="quickKey" type="password" autocomplete="off" placeholder="Paste your key here. It starts with sk-"><button type="button" id="btnQuick">Connect</button></div>
-          <div class="choices"><label><input id="quickRemember" type="checkbox" checked> Remember my key on this computer. Uncheck this on a shared or public computer.</label></div>
-          <p id="quickStatus" class="status" aria-live="polite"></p>
-        </div></div>
-        <p class="hint">Keep the key to yourself, like a password. If you get stuck, your instructional designer can walk you through these steps.</p>
-        <p><a href="#courseInfo" id="skipAi">Continue without AI for now</a> <span class="hint">You can fill in the course information first. You need the connection to fill in answers from a syllabus and to create the course map.</span></p>
+        <p><strong>Not connected yet.</strong> The app uses TAMU AI Chat to read your syllabus and to draft your course map. Connecting takes about a minute, and you can fill in the course information first.</p>
+        <div class="row"><button type="button" data-go-connect>Connect TAMU AI Chat</button></div>
       </div>
       <div id="connOn" class="hidden">
         <p id="connState" aria-live="polite"></p>
@@ -307,6 +278,55 @@ ol.tight{padding-left:22px;margin:4px 0}ol.tight li{margin:2px 0}
 </section>
 </main>
 
+<dialog id="dlgWelcome" class="wide" aria-labelledby="wTitle">
+  <div class="hd" id="wTitle">Welcome to the TAMU Course Builder</div>
+  <div class="bd">
+  <div id="wIntro">
+    <p>The TAMU Course Builder helps you plan and build a Canvas course on your own. You answer questions about your course, and the app drafts a complete course plan for you to review. When you approve the plan, the app creates a course file that you can import into Canvas, along with a backup set of files that can rebuild the course by hand.</p>
+    <p class="lbl">How it works</p>
+    <ol>
+      <li><strong>Course information:</strong> You answer questions about your course.</li>
+      <li><strong>Course map:</strong> The app drafts your course outcomes, modules, activities, grading, schedule, and rubrics.</li>
+      <li><strong>Review and approve:</strong> You comment on the course map, and the app revises it until you approve it.</li>
+      <li><strong>Build the course:</strong> The app creates the Canvas course file and the backup files.</li>
+    </ol>
+    <p id="wIntroAi">The app uses TAMU AI Chat to read your syllabus and to draft your course map. You can fill in the course information without it, but the app cannot draft the course map until it is connected. Connecting takes about a minute.</p>
+    <div class="row wnav" id="wIntroBtns"></div>
+  </div>
+  <div id="wSteps" class="hidden">
+    <p><button type="button" class="linkbtn" id="wBack">Back to the welcome</button></p>
+    <p>To connect, copy a key from TAMU AI Chat, the same site you already sign in to with your NetID, and paste it below. If you keep "Remember my key on this computer" checked, you only need to do this once on each computer.</p>
+        <div class="cstep"><span class="num" aria-hidden="true">1</span><div>
+          <p class="ct">Open TAMU AI Chat</p>
+          <p>Open TAMU AI Chat in a new tab and sign in with your NetID and password.</p>
+          <p><a class="btn alt small" href="https://chat.tamu.ai/" target="_blank" rel="noopener">Open TAMU AI Chat (opens in a new tab)</a></p>
+        </div></div>
+        <div class="cstep"><span class="num" aria-hidden="true">2</span><div>
+          <p class="ct">Copy your key</p>
+          <ol class="tight">
+            <li>In TAMU AI Chat, click your name or profile picture in the lower-left corner, and choose <strong>Settings</strong>.</li>
+            <li>Select <strong>Account</strong>. Next to <strong>API keys</strong>, click <strong>Show</strong>.</li>
+            <li>Click <strong>Create new secret key</strong>. If a key is already listed, you can use that key instead.</li>
+            <li>Click the copy icon next to the key. The key starts with <code>sk-</code>.</li>
+          </ol>
+          <p>If you don't see API keys in your settings, contact your instructional designer.</p>
+        </div></div>
+        <div class="cstep"><span class="num" aria-hidden="true">3</span><div>
+          <p class="ct"><label for="quickKey">Paste your key here</label></p>
+          <div class="keyrow"><input id="quickKey" type="password" autocomplete="off" placeholder="Paste your key here. It starts with sk-"><button type="button" id="btnQuick">Connect</button></div>
+          <div class="choices"><label><input id="quickRemember" type="checkbox" checked> Remember my key on this computer. Uncheck this on a shared or public computer.</label></div>
+          <p id="quickStatus" class="status" aria-live="polite"></p>
+        </div></div>
+    <p class="hint">Keep the key to yourself, like a password. If you get stuck, your instructional designer can walk you through these steps.</p>
+    <div class="row wnav"><button type="button" class="linkbtn" data-wclose>Continue without AI for now</button></div>
+  </div>
+  <div id="wDone" class="hidden">
+    <p class="ct" style="font-size:18px;margin:12px 0 4px">You're connected</p>
+    <p id="wDoneText"></p>
+    <div class="row wnav"><span></span><button type="button" data-wclose>Get started</button></div>
+  </div>
+  </div>
+</dialog>
 <dialog id="dlgSettings" aria-labelledby="dlgSetTitle">
   <div class="hd" id="dlgSetTitle">Connect TAMU AI Chat</div>
   <div class="bd">
@@ -345,7 +365,7 @@ let P = safe(() => JSON.parse(localStorage.getItem(STORE)), null) || blank();
 let AI = Object.assign({ base: '', model: '', working: '' }, safe(() => JSON.parse(localStorage.getItem(SCONF)), {}));
 if (AI.base === 'https://chat-api.tamu.ai/openai') AI.base = '';   // old default; now found automatically
 const API_BASES = ['https://chat.tamu.ai/api', 'https://chat-api.tamu.ai/openai'];
-const SKIPKEY = 'tcb.skipAi';
+const WELCOMED = 'tcb.welcomed';
 const saveAI = () => safe(() => localStorage.setItem(SCONF, JSON.stringify(AI)));
 // Calls TAMU AI Chat. Tries each known address until one answers, and remembers the one that works.
 async function tamuFetch(path, key, opts = {}, base = AI.base) {
@@ -400,8 +420,7 @@ $('btnSettings').onclick = () => { if (KEY && AI.model) openSettings(); else goC
 function showConn() {
   const on = !!(KEY && AI.model);
   $('aiState').textContent = on ? 'Connected to TAMU AI Chat' : 'Not connected to TAMU AI Chat';
-  const skipped = !on && safe(() => localStorage.getItem(SKIPKEY) === '1', false);
-  $('connOff').classList.toggle('hidden', on || skipped); $('connSkipped').classList.toggle('hidden', !skipped); $('connOn').classList.toggle('hidden', !on);
+  $('connOff').classList.toggle('hidden', on); $('connOn').classList.toggle('hidden', !on);
   document.querySelectorAll('.aiBanner').forEach(b => b.classList.toggle('hidden', on));
   $('btnSettings').textContent = on ? 'TAMU AI Chat settings' : 'Connect TAMU AI Chat';
   if (on) $('connState').innerHTML = '<strong>Connected.</strong> The app will use the model <strong></strong> to draft your course. You can change the model or disconnect below.';
@@ -425,6 +444,7 @@ $('btnQuick').onclick = async () => {
     safe(() => { localStorage.removeItem(SKEY); sessionStorage.removeItem(SKEY); });
     safe(() => ($('quickRemember').checked ? localStorage : sessionStorage).setItem(SKEY, KEY));
     $('quickKey').value = ''; st.textContent = ''; showConn();
+    if ($('dlgWelcome').open) openWelcome('done');
   } catch (e) {
     st.textContent = e.message;
   }
@@ -432,12 +452,29 @@ $('btnQuick').onclick = async () => {
 $('quickKey').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('btnQuick').click(); } });
 $('btnChangeModel').onclick = () => openSettings('To change the model, select Check key and load models, choose a model from the list, and select Done.');
 $('btnDisconnect').onclick = () => {
-  KEY = ''; AI.model = ''; saveAI(); safe(() => { localStorage.removeItem(SKEY); sessionStorage.removeItem(SKEY); localStorage.removeItem(SKIPKEY); });
-  showConn(); $('quickKey').focus();
+  KEY = ''; AI.model = ''; saveAI(); safe(() => { localStorage.removeItem(SKEY); sessionStorage.removeItem(SKEY); });
+  showConn();
 };
-$('skipAi').onclick = e => { e.preventDefault(); safe(() => localStorage.setItem(SKIPKEY, '1')); showConn(); $('courseInfo').focus(); $('courseInfo').scrollIntoView(); };
-$('btnShowSteps').onclick = () => { safe(() => localStorage.removeItem(SKIPKEY)); showConn(); $('quickKey').focus(); };
-function goConnect() { go(1, false); safe(() => localStorage.removeItem(SKIPKEY)); showConn(); $('connectBox').scrollIntoView(); $('quickKey').focus(); }
+/* ---------- welcome dialog ---------- */
+function openWelcome(screen) {
+  const on = !!(KEY && AI.model), dlg = $('dlgWelcome');
+  ['wIntro', 'wSteps', 'wDone'].forEach(id => $(id).classList.toggle('hidden', id !== { intro: 'wIntro', steps: 'wSteps', done: 'wDone' }[screen]));
+  $('wTitle').textContent = screen === 'intro' ? 'Welcome to the TAMU Course Builder' : 'Connect TAMU AI Chat';
+  $('wIntroAi').classList.toggle('hidden', on);
+  $('wIntroBtns').innerHTML = on ? '<span></span><button type="button" data-wclose>Get started</button>'
+    : '<button type="button" class="linkbtn" data-wclose>Continue without AI for now</button><button type="button" data-wsteps>Connect TAMU AI Chat</button>';
+  if (screen === 'done') $('wDoneText').textContent = 'The app is connected to TAMU AI Chat and will use the model ' + AI.model + ' to draft your course. You can change the model or disconnect at any time from TAMU AI Chat settings at the top of the page.';
+  safe(() => localStorage.setItem(WELCOMED, '1'));
+  if (!dlg.open) dlg.showModal();
+  if (screen === 'steps') $('quickKey').focus();
+}
+function goConnect() { openWelcome('steps'); }
+$('btnAbout').onclick = () => openWelcome('intro');
+$('wBack').onclick = () => openWelcome('intro');
+$('dlgWelcome').addEventListener('click', e => {
+  if (e.target.closest('[data-wclose]')) { $('dlgWelcome').close(); }
+  if (e.target.closest('[data-wsteps]')) openWelcome('steps');
+});
 document.addEventListener('click', e => { if (e.target.closest('[data-go-connect]')) goConnect(); });
 $('sTest').onclick = async () => {
   $('sStatus').textContent = 'Checking the key...';
@@ -647,6 +684,7 @@ document.querySelectorAll('nav.steps button').forEach(b => b.onclick = () => go(
 
 addEventListener('pagehide', flush);
 fill(); go(1, false); showConn();
+if (!safe(() => localStorage.getItem(WELCOMED), null)) openWelcome('intro');
 }
 </script>
 </body>
