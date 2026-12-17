@@ -44,6 +44,7 @@ button.small{padding:4px 10px;font-size:14px}
 .note{border-left:6px solid var(--g);background:var(--soft);padding:12px 16px;border-radius:0 6px 6px 0;margin:12px 0}
 .note.bad{border-left-color:var(--bad)}.note.ok{border-left-color:var(--ok)}
 .err{color:var(--bad);font-size:14px;margin:4px 0 0}
+.hint.warn{color:var(--bad);font-weight:600}
 [aria-invalid="true"]{border-color:var(--bad)!important;border-width:2px!important}
 .list-item{display:flex;gap:8px;margin:6px 0}
 .list-item input{flex:1}
@@ -171,7 +172,7 @@ ol.tight{padding-left:22px;margin:4px 0}ol.tight li{margin:2px 0}
   <fieldset>
     <legend>Schedule</legend>
     <div class="grid">
-      <div><label for="modules" class="req">Number of modules</label><input id="modules" name="modules" type="number" min="1" max="20"></div>
+      <div><label for="modules" class="req">Number of modules</label><input id="modules" name="modules" type="number" min="1" max="20" step="1" aria-describedby="modulesNote"><p id="modulesNote" class="hint" aria-live="polite">Enter a whole number from 1 to 20.</p></div>
       <div><label for="start" class="req">Course start date</label><input id="start" name="start" type="date"></div>
       <div><label for="end" class="req">Course end date</label><input id="end" name="end" type="date"></div>
     </div>
@@ -185,7 +186,6 @@ ol.tight{padding-left:22px;margin:4px 0}ol.tight li{margin:2px 0}
       <div><label for="dueTime">Due time (CT)</label><input id="dueTime" name="dueTime" type="time" value="23:59"></div>
       <div><label for="postDay">Discussion initial posts due on</label><select id="postDay" name="postDay"></select></div>
     </div>
-    <p id="scheduleCheck" class="hint" aria-live="polite"></p>
   </fieldset>
 
   <fieldset>
@@ -199,8 +199,8 @@ ol.tight{padding-left:22px;margin:4px 0}ol.tight li{margin:2px 0}
       <option>Face-to-face</option>
     </select>
     <div id="liveBox" class="hidden">
-      <label for="live">Live session schedule</label>
-      <p class="hint">Enter the day, the time, and how often sessions meet, for example "Tuesdays, 6:00 to 7:00 p.m. CT, every week."</p>
+      <label for="live" id="liveLabel">Live session schedule</label>
+      <p class="hint">Enter the day, the time, and how often sessions meet, for example "Tuesdays, 6:00 to 7:00 p.m. CT, every week." This is required for courses with live sessions or hybrid meetings, because the app uses it to build the course schedule. For a face-to-face course, enter the class meeting times.</p>
       <input id="live" name="live" type="text">
     </div>
   </fieldset>
@@ -553,19 +553,25 @@ function sync() {
   $('storyBox').classList.toggle('hidden', I.story === 'no');
   $('bannerRights').classList.toggle('hidden', !P.banner);
   $('taslBox').classList.toggle('hidden', !!I.bannerOwn);
-  $('scheduleCheck').textContent = scheduleNote();
+  scheduleNote();
 }
 function weeksBetween(a, b) { return Math.floor((new Date(b) - new Date(a)) / 864e5 / 7) + 1; }
 function breakWeeks() { return (P.intake.breaks || '').split('\n').filter(s => s.trim()).length; }
 function scheduleNote() {
-  const I = P.intake;
-  if (!I.start || !I.end || !I.modules) return '';
-  if (new Date(I.end) <= new Date(I.start)) return 'The end date must come after the start date.';
-  const w = weeksBetween(I.start, I.end) - breakWeeks();
-  return w >= +I.modules ? `About ${w} teaching weeks for ${I.modules} modules.` : `Only about ${w} teaching weeks for ${I.modules} modules. Check the dates or the number of modules.`;
+  const I = P.intake, mod = String(I.modules || '').trim(), note = $('modulesNote');
+  let msg = 'Enter a whole number from 1 to 20.', warn = false;
+  if (mod && !(/^\d+$/.test(mod) && +mod >= 1 && +mod <= 20)) { msg = 'The number of modules must be a whole number from 1 to 20.'; warn = true; }
+  else if (mod && I.start && I.end) {
+    if (new Date(I.end) <= new Date(I.start)) { msg = 'Check the course dates: the end date must come after the start date.'; warn = true; }
+    else {
+      const w = weeksBetween(I.start, I.end) - breakWeeks();
+      if (w >= +mod) msg = `About ${w} teaching weeks are available for ${mod} modules.`;
+      else { msg = `Only about ${w} teaching weeks are available, which is not enough for ${mod} modules. Reduce the number of modules, or check the dates and breaks.`; warn = true; }
+    }
+  } else if (mod) msg = 'Enter the course start and end dates to check that the modules fit.';
+  note.textContent = msg; note.classList.toggle('warn', warn);
+  return '';
 }
-
-/* ---------- validation ---------- */
 function validate() {
   const I = P.intake, errs = [];
   const need = (id, msg) => { const el = $(id); const bad = !String(I[id] || '').trim(); el.setAttribute('aria-invalid', bad); if (bad) errs.push([id, msg]); };
@@ -576,25 +582,42 @@ function validate() {
   if (I.cloStatus === 'yes' && !I.clo.some(s => s.trim())) errs.push(['cloList', 'Enter the approved outcomes.']);
   if (!I.plo.some(s => s.trim())) errs.push(['ploList', 'Enter at least one program outcome.']);
   need('vision', 'Describe your vision for the course.'); need('modules', 'Enter the number of modules.');
+  const mod = String(I.modules || '').trim();
+  if (mod && !(/^\d+$/.test(mod) && +mod >= 1 && +mod <= 20)) errs.push(['modules', 'Enter a whole number of modules from 1 to 20.']);
   need('start', 'Enter the start date.'); need('end', 'Enter the end date.');
-  if (I.start && I.end && I.modules) {
+  if (I.start && I.end && /^\d+$/.test(mod) && +mod >= 1) {
     if (new Date(I.end) <= new Date(I.start)) errs.push(['end', 'The end date must come after the start date.']);
     else if (weeksBetween(I.start, I.end) - breakWeeks() < +I.modules) errs.push(['modules', 'The number of modules does not fit between the start and end dates. Check the dates, the breaks, or the number of modules.']);
   }
-  need('format', 'Choose the delivery format.'); need('iname', 'Enter the instructor name.'); need('iemail', 'Enter the instructor email.');
+  need('format', 'Choose the delivery format.');
+  if (/live|Hybrid/.test(I.format || '') && !String(I.live || '').trim()) errs.push(['live', 'Enter the live session schedule. Courses with live sessions or hybrid meetings need it so the app can build the course schedule.']); need('iname', 'Enter the instructor name.'); need('iemail', 'Enter the instructor email.');
   if (I.iemail && !/^\S+@\S+\.\S+$/.test(I.iemail)) errs.push(['iemail', 'Check the email address.']);
   if (P.banner && !I.bannerOwn && !I.bannerRightsOk) errs.push(['banner', 'Confirm that you have the rights to use the banner image, or choose a different image.']);
   if (P.banner && !I.bannerOwn && !(I.tTitle && I.tAuthor && I.tSource && I.tLicense)) errs.push(['tTitle', 'Fill in the banner image credit (title, author, source, and license), or check the box that says the photo is your own.']);
+  const bad = new Set(errs.map(e => e[0]));
+  ['prefix','number','credits','title','catalog','vision','modules','start','end','format','live','iname','iemail','tTitle','banner']
+    .forEach(id => $(id) && $(id).setAttribute('aria-invalid', bad.has(id)));
   return errs;
 }
+let summaryShown = false;
+function showSummary(errs, focus) {
+  const box = $('errSummary');
+  if (!errs.length) {
+    box.classList.toggle('hidden', !summaryShown);
+    if (summaryShown) box.innerHTML = '<strong>All required items are complete.</strong> Select Continue to the course map when you are ready.';
+    return;
+  }
+  box.innerHTML = '<strong>Please fix ' + errs.length + (errs.length > 1 ? ' items' : ' item') + ':</strong><ul>' + errs.map(([id, m]) => `<li><a href="#${id}">${m}</a></li>`).join('') + '</ul>';
+  box.classList.remove('hidden'); if (focus) box.focus();
+}
+// Once the summary is showing, keep it current as fields are fixed.
+form.addEventListener('input', () => { if (summaryShown) showSummary(validate(), false); });
+form.addEventListener('change', () => { if (summaryShown) showSummary(validate(), false); });
 form.addEventListener('submit', e => {
   e.preventDefault();
   const errs = validate(), box = $('errSummary');
-  if (errs.length) {
-    box.innerHTML = '<strong>Please fix ' + errs.length + (errs.length > 1 ? ' items' : ' item') + ':</strong><ul>' + errs.map(([id, m]) => `<li><a href="#${id}">${m}</a></li>`).join('') + '</ul>';
-    box.classList.remove('hidden'); box.focus(); return;
-  }
-  box.classList.add('hidden');
+  if (errs.length) { summaryShown = true; showSummary(errs, true); return; }
+  summaryShown = false; box.classList.add('hidden');
   P.stage = Math.max(P.stage, 2); persist(); flush(); go(2);
 });
 
