@@ -70,6 +70,20 @@ dialog .bd{padding:4px 20px 20px}
 ol.tight{padding-left:22px;margin:4px 0}ol.tight li{margin:2px 0}
 .aiBanner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;background:#fff8e5;border:1px solid #e5c36b;border-radius:8px;padding:10px 14px;margin:0 0 20px}
 .prefill{background:#fff8e5;border:1px solid #e5c36b;border-radius:4px;font-size:12px;padding:0 6px;margin-left:6px;font-weight:400}
+.map h3{color:var(--m);font-size:20px;margin:28px 0 6px;border-bottom:2px solid var(--m);padding-bottom:4px}
+.map h4{margin:18px 0 4px}
+.map table{border-collapse:collapse;width:100%;margin:8px 0 12px;font-size:15px}
+.map th,.map td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.map th{background:var(--soft)}
+.map caption{text-align:left;font-weight:700;padding:4px 0}
+.map details{border:1px solid var(--line);border-radius:6px;padding:6px 12px;margin:8px 0}
+.map summary{cursor:pointer;font-weight:600}
+.checks li{margin:4px 0}.checks .w{color:var(--bad)}.checks .k{color:var(--ok)}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:4px;padding:0 6px;margin-left:4px;background:var(--soft)}
+.tag.verify{background:#fff8e5;border-color:#e5c36b}
+#progList li.done::marker{content:"\2713  ";color:var(--ok)}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.map .w{color:var(--bad);font-weight:600}
 </style>
 </head>
 <body>
@@ -274,7 +288,19 @@ ol.tight{padding-left:22px;margin:4px 0}ol.tight li{margin:2px 0}
 <section id="step2" class="hidden">
   <div class="aiBanner hidden" role="status"><span><strong>TAMU AI Chat is not connected.</strong> The app needs the connection to draft your course map. Connecting takes about a minute.</span><button type="button" class="small" data-go-connect>Connect TAMU AI Chat</button></div>
   <h2>Course map</h2>
-  <p class="lead">This step is not built yet. When it is ready, the app will draft your course outcomes, modules, objectives, activities, grading, schedule, rubrics, course story, and AI practice plan for you to review.</p>
+  <p class="lead">The course map is the plan for your whole course. The app drafts it from your course information, and you review it before anything is built.</p>
+  <div id="mapStart">
+    <p>The draft includes your Detailed Course Outcomes, module titles and objectives, learning activities with rubrics, the grading plan, a schedule with real dates, learning materials, a workload estimate, an alignment matrix, and, if you chose them, a course story and an AI practice plan.</p>
+    <p>Drafting takes several minutes, because the app writes the map in parts. Keep this tab open while it works. If the connection drops, you can pick up where it stopped.</p>
+    <div class="row"><button type="button" id="btnDraft">Draft my course map</button></div>
+  </div>
+  <div id="mapProgress" class="hidden">
+    <h3>Drafting your course map</h3>
+    <ol id="progList" class="tight"></ol>
+    <p id="progStatus" class="status" aria-live="polite"></p>
+    <div class="row"><button type="button" id="btnResume" class="hidden">Try again from where it stopped</button></div>
+  </div>
+  <div id="mapView" class="hidden"></div>
 </section>
 </main>
 
@@ -399,6 +425,7 @@ async function llm(messages, { json = false, max = 4000 } = {}) {
     body: JSON.stringify({ model: AI.model, messages, max_tokens: max, temperature: 0.3, stream: false })
   });
   const c = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+  if (json && d.choices && d.choices[0] && d.choices[0].finish_reason === 'length') throw new Error('The reply from TAMU AI Chat was cut off because it was too long. Select Try again. If it keeps happening, choose a different model in TAMU AI Chat settings.');
   if (c == null) throw new Error('TAMU AI Chat sent back an empty reply. Try again, or choose a different model in TAMU AI Chat settings.');
   const text = (Array.isArray(c) ? c.map(x => x.text || '').join('') : String(c)).trim();
   if (!json) return text;
@@ -697,10 +724,360 @@ $('openFile').onchange = async () => {
   $('openFile').value = '';
 };
 
+/* ---------- Stage 2: course map ---------- */
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const BATCH = 2;
+const SYS = 'You are an experienced instructional designer at Texas A&M University helping a faculty member plan a Canvas course. Write in plain, direct language that faculty and students can follow. Use few dashes. Do not always give examples in groups of three. Use adjectives only when they add meaning. Never include student names or any student information. Never write Texas A&M policy statements. Never copy copyrighted text. Return only one JSON object, with no text before or after it.';
+
+function bloomGuide(num) {
+  const n = parseInt(String(num).replace(/\D/g, ''), 10) || 300;
+  if (n < 300) return 'This is a 100 to 200 level course: aim mostly at Remember, Understand, and Apply.';
+  if (n < 500) return 'This is a 300 to 400 level course: aim mostly at Apply and Analyze, with some Evaluate.';
+  return 'This is a 500 level or graduate course: aim mostly at Analyze, Evaluate, and Create.';
+}
+function courseFacts() {
+  const I = P.intake;
+  return {
+    course: `${I.prefix || ''} ${I.number || ''}: ${I.title || ''}`.trim(), credits: I.credits, college: I.college || '',
+    catalog: I.catalog, approvedOutcomes: I.cloStatus === 'yes' ? I.clo.filter(s => s.trim()) : 'None on file',
+    programOutcomes: I.plo.filter(s => s.trim()), vision: I.vision, modules: +I.modules, format: I.format, liveSchedule: I.live || '',
+    materialsOnHand: I.materials || '', preferences: I.prefs || ''
+  };
+}
+// Asks for JSON and retries once if the reply cannot be read.
+async function llmJSON(user, max) {
+  const msgs = [{ role: 'system', content: SYS }, { role: 'user', content: user }];
+  try { return await llm(msgs, { json: true, max }); }
+  catch (e) {
+    if (!(e instanceof SyntaxError)) throw e;
+    msgs.push({ role: 'user', content: 'Your last reply could not be read as JSON. Send the complete answer again as one valid JSON object, with nothing before or after it.' });
+    try { return await llm(msgs, { json: true, max }); }
+    catch (e2) { throw e2 instanceof SyntaxError ? new Error('TAMU AI Chat sent back a reply the app could not read, twice. Select Try again. If it keeps happening, choose a different model in TAMU AI Chat settings.') : e2; }
+  }
+}
+
+function corePrompt() {
+  const I = P.intake, f = courseFacts(), hasClo = I.cloStatus === 'yes';
+  return `Draft the core of a course map for this course.
+
+COURSE INFORMATION (JSON):
+${JSON.stringify(f, null, 1)}
+
+${bloomGuide(I.number)}
+
+Return JSON with exactly these keys:
+{
+ "dcos": [{"id": "DCO1", "text": "...", "clos": [1], "plos": [1]}],
+ "modules": [{"n": 1, "title": "...", "overview": "...", "objectives": [{"id": "1.1", "text": "...", "bloom": "Apply", "dcos": ["DCO1"]}]}],
+ "groups": [{"name": "Getting Started", "weight": 5}],
+ "majorProject": {"title": "...", "description": "...", "milestones": [{"module": 3, "deliverable": "..."}]},
+ "story": ${I.story === 'no' ? 'null' : '{"organization": {"name": "...", "description": "..."}, "protagonists": [{"name": "...", "role": "...", "description": "..."}], "finalChallenge": "...", "modules": [{"n": 1, "setting": "...", "obstacle": "..."}]}'},
+ "live": {"day": "Tuesday", "time": "18:00"},
+ "notes": ["..."]
+}
+
+Rules:
+- "dcos" are Detailed Course Outcomes: 5 to 8 robust, measurable outcomes that follow best practices for writing course learning outcomes.${hasClo
+    ? ' "clos" lists the 1-based numbers of the approved outcomes each one supports. Each DCO maps to at least one approved outcome, and together the DCOs cover every approved outcome. Never rewrite or restate the approved outcomes; the DCOs are new, more specific outcomes.'
+    : ' The course has no university-approved outcomes, so build the DCOs from the program outcomes, the catalog description, and the vision, and set "clos" to [].'}
+  "plos" lists the 1-based numbers of the program outcomes each DCO supports.
+- Make exactly ${f.modules} modules, in a logical order. Each overview is 2 to 3 sentences.
+- Each module has 3 or 4 measurable objectives. Each objective maps to at least one DCO, and every DCO is addressed by objectives in more than one module. Start each objective with an observable verb. Never use "understand," "know," or "learn" as the verb. "bloom" is one of Remember, Understand, Apply, Analyze, Evaluate, Create.
+- "groups" are weighted assignment groups that total exactly 100. Include "Getting Started" at 5; the app adds a Class Introductions discussion and a Syllabus Acknowledgement quiz to it. Use names such as Discussions, Assignments, Group Assignments, Quizzes, or a group for the major project. Only include groups the course will use.
+- "majorProject" is a project built in stages across several modules, or null if a major project does not fit the course.
+${I.story === 'no' ? '- The faculty member chose to leave out a course story, so set "story" to null.' : `- "story": a fictional organization and one to three fictional protagonists who are believable and varied, with no stereotypes. For every module, give a setting within the organization and an obstacle tied to that module's objectives. The obstacles build toward a final challenge that lines up with the major project. The story frames the work; it never changes what students must do.${I.storyPrefs ? ' The faculty member asked for this: ' + I.storyPrefs : ''}`}
+- "live": the day and 24-hour start time of the weekly live session, read from liveSchedule. Use null if there is no weekly live session or it is unclear.
+- "notes": up to 4 short sentences telling the faculty member about choices they should check.`;
+}
+
+function batchPrompt(mods) {
+  const I = P.intake, M = P.map, c = M.core;
+  const earlier = M.modules.filter(Boolean).map(m => `M${m.n}: ` + m.activities.map(a => `${a.type} (${a.format}, ${a.points} pts)`).join('; ')).join('\n') || 'None yet';
+  const ai = [I.aiStudy && 'study notebooks', I.aiPractice && 'practice notebooks'].filter(Boolean);
+  return `You are planning learning activities for part of a course. The core of the course map is already approved for drafting.
+
+COURSE: ${courseFacts().course} (${I.credits} credit hours, ${I.format})
+${bloomGuide(I.number)}
+DETAILED COURSE OUTCOMES: ${JSON.stringify(c.dcos.map(d => ({ id: d.id, text: d.text })))}
+ASSIGNMENT GROUPS: ${JSON.stringify(c.groups.filter(g => g.name !== 'Getting Started'))}
+MAJOR PROJECT: ${JSON.stringify(c.majorProject)}
+STORY: ${c.story ? JSON.stringify({ organization: c.story.organization, protagonists: c.story.protagonists, finalChallenge: c.story.finalChallenge }) : 'None'}
+ALL MODULES: ${JSON.stringify(c.modules.map(m => ({ n: m.n, title: m.title })))}
+ACTIVITIES ALREADY PLANNED IN EARLIER MODULES:
+${earlier}
+MATERIALS THE FACULTY MEMBER ALREADY HAS: ${I.materials || 'None listed'}
+FACULTY PREFERENCES FOR ACTIVITIES AND SOURCES: ${I.prefs || 'None listed'}
+
+Plan these modules now: ${JSON.stringify(mods.map(m => ({ n: m.n, title: m.title, overview: m.overview, objectives: m.objectives, story: c.story ? (c.story.modules || []).find(s => s.n === m.n) || null : null, projectMilestone: (c.majorProject?.milestones || []).filter(x => x.module === m.n) })))}
+
+Return JSON: {"modules": [{
+ "n": 1,
+ "activities": [{"type": "Assignment", "title": "...", "description": "...", "points": 50, "group": "Assignments", "format": "Individual", "objectives": ["1.1"], "bloom": "Apply", "minutes": 120,
+   "rubric": [{"criterion": "...", "levels": [{"name": "Exemplary", "points": 20, "description": "..."}, {"name": "Proficient", "points": 16, "description": "..."}, {"name": "Developing", "points": 12, "description": "..."}, {"name": "Beginning", "points": 6, "description": "..."}]}]}],
+ "materials": [{"citation": "...", "url": "...", "access": "open", "status": "Required", "minutes": 45}],
+ "create": [{"type": "video", "title": "...", "purpose": "...", "length": "8 minutes"}],
+ "otherMinutes": 60,
+ "study": null,
+ "practice": null
+}]}
+
+Rules for activities:
+- "type" is one of: Assignment, Group Assignment, Discussion, Quiz, Scenario Run-Through. A Scenario Run-Through is ungraded practice: points 0, group "", rubric [].
+- Choose each activity type to fit the objective it assesses, as a skilled instructional designer would. Do not repeat the same set of activities used in earlier modules. Mix individual and group work, and mix low-stakes practice with larger assessments. Build the major project in stages where its milestones fall.
+- Every objective in a module is assessed by at least one activity in that module. Each activity stays at the Bloom's level of the objectives it assesses.
+- "group" must be one of the assignment group names above. "format" is Individual or Group. "minutes" is the time a typical student needs.
+- When there is a story, the description frames the task in the module's story situation without changing what students must do.
+- Every graded Assignment, Group Assignment, and Discussion has a Canvas rubric with 2 to 5 criteria. Each criterion has four levels named Exemplary, Proficient, Developing, and Beginning, in whole points from high to low. The Exemplary points of all criteria add up to exactly the activity's points. The rubric assesses the objectives, not the story. Quizzes have rubric [].
+- Keep the total student time for each module (activities, materials, and "otherMinutes" for other preparation) between 10 and 12 hours, and steady from module to module. This is the target for student engagement and rigor in every module.
+
+Rules for materials:
+- List the learning materials for each module, marked "Required" or "Supplementary". Never use the word "Optional".
+- Use current sources from industry-respected providers: peer-reviewed journals, established publishers, professional associations, open textbooks, and licensed media libraries. Include the faculty member's own materials where they fit.
+- Never invent a source. List only sources you are confident exist. Give a full APA 7 citation. Give the URL only if you are confident of it, such as a DOI link or the publisher's page; otherwise use "". "access" is open, library, or student purchase.
+- "create" lists materials the faculty member or TLI would make for the module. "type" is one of: video, audio, text, slides, dataset, interactive reading, instructor-authored reading, scenario run-through. Use [] if nothing needs to be made.
+
+Rules for AI practice: ${ai.length ? `The faculty member wants ${ai.join(' and ')}. AI practice is optional, ungraded, and never replaces an assessment. Use NotebookLM notebooks.` : 'The faculty member did not choose AI practice. Set "study" and "practice" to null.'}
+${I.aiStudy ? '- "study": for reading-heavy modules only, {"sources": ["materials from this module the faculty member has the rights to share"], "aids": ["study aids to create in NotebookLM, such as a study guide or flashcards"], "questions": ["questions students can ask the notebook"]}. Otherwise null.' : ''}
+${I.aiPractice ? '- "practice": for modules at Apply or higher only, {"cases": [{"title": "...", "bloom": "Apply", "summary": "..."}], "instructions": "...", "backup": "..."}. Give 2 to 4 cases tied to the objectives and the story, from lower to higher Bloom\'s level. "instructions" is plain text of 300 to 500 words for NotebookLM\'s custom chat setting: match each case\'s Bloom\'s level, ask for one decision at a time, give hints instead of answers, use only the notebook\'s sources, never ask for personal information, and redirect requests to do graded work. "backup" is a plain-text prompt a student can paste into Gemini to practice the same cases without the notebook. Otherwise null.' : ''}`;
+}
+
+/* dates */
+const pd = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+const addD = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const dIdx = d => (d.getDay() + 6) % 7;
+const fmtD = d => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+function fmtT(t) { if (!t) return ''; let [h, m] = t.split(':').map(Number); const ap = h >= 12 ? 'p.m.' : 'a.m.'; h = h % 12 || 12; return `${h}:${String(m).padStart(2, '0')} ${ap} CT`; }
+const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function parseBreaks() {
+  const I = P.intake, start = pd(I.start), out = [], bad = [];
+  (I.breaks || '').split('\n').map(s => s.trim()).filter(Boolean).forEach(line => {
+    const found = [];
+    const fix = (y, m, d) => { let yr = y ? (y < 100 ? 2000 + y : y) : start.getFullYear(); let dt = new Date(yr, m, d); if (!y && dt < addD(start, -60)) dt = new Date(yr + 1, m, d); return dt; };
+    for (const x of line.matchAll(/(\d{4})-(\d{1,2})-(\d{1,2})/g)) found.push([x.index, fix(+x[1], +x[2] - 1, +x[3])]);
+    for (const x of line.matchAll(/(?<![\d-])(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/g)) found.push([x.index, fix(x[3] ? +x[3] : 0, +x[1] - 1, +x[2])]);
+    for (const x of line.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?/gi)) found.push([x.index, fix(x[3] ? +x[3] : 0, MON.indexOf(x[1].toLowerCase()), +x[2])]);
+    // "March 15 to 19": a bare day number after the first date
+    if (found.length === 1) { const m = line.slice(found[0][0]).match(/(?:to|through|-|–)\s*(\d{1,2})\b(?!\s*\/)/); if (m) { const a = found[0][1]; found.push([999, new Date(a.getFullYear(), a.getMonth(), +m[1])]); } }
+    if (!found.length) { bad.push(line); return; }
+    const ds = found.map(f => f[1]).sort((a, b) => a - b);
+    out.push({ label: line, from: ds[0], to: ds[ds.length - 1] });
+  });
+  return { breaks: out, bad };
+}
+function buildSchedule() {
+  const I = P.intake, n = +I.modules, start = pd(I.start), end = pd(I.end), oi = DAYS.indexOf(I.openDay || 'Monday');
+  const off = day => { const k = (DAYS.indexOf(day) - oi + 7) % 7; return k === 0 ? 7 : k; };
+  const anchor = addD(start, -((dIdx(start) - oi + 7) % 7));
+  const { breaks, bad } = parseBreaks(), weeks = [], live = P.map?.core?.live;
+  for (let ws = anchor, w = 1; ws <= end; ws = addD(ws, 7), w++) {
+    const we = addD(ws, 6);
+    const br = breaks.find(b => Math.min(+we, +b.to) - Math.max(+ws, +b.from) >= 2 * 864e5);
+    weeks.push({ w, ws, we, brk: br ? br.label : '' });
+  }
+  let m = 0;
+  weeks.forEach(wk => {
+    if (wk.brk || m >= n) return;
+    m++; wk.module = m;
+    wk.open = wk.ws < start ? start : wk.ws;
+    wk.due = addD(wk.ws, off(I.dueDay || 'Sunday'));
+    wk.post = addD(wk.ws, off(I.postDay || 'Wednesday'));
+    if (live && live.day && DAYS.includes(live.day)) wk.live = addD(wk.ws, (DAYS.indexOf(live.day) - oi + 7) % 7);
+  });
+  return { weeks, bad, short: m < n };
+}
+
+/* workload */
+// TLI target: 10 to 12 hours of student engagement per module.
+const WORK_MIN = 600, WORK_MAX = 720;
+function workloadBudget() { return (WORK_MIN + WORK_MAX) / 2; }
+const workOff = m => { const t = moduleMinutes(m); return t < WORK_MIN || t > WORK_MAX; };
+function moduleMinutes(m) {
+  return (m.activities || []).reduce((s, a) => s + (+a.minutes || 0), 0) + (m.materials || []).reduce((s, x) => s + (+x.minutes || 0), 0) + (+m.otherMinutes || 0);
+}
+
+/* drafting */
+function mapSteps() {
+  const n = +P.intake.modules, steps = ['Outcomes, modules, objectives, grading groups' + (P.intake.story === 'no' ? '' : ', and course story')];
+  for (let i = 1; i <= n; i += BATCH) { const j = Math.min(n, i + BATCH - 1); steps.push(i === j ? `Module ${i}: activities, rubrics, and materials` : `Modules ${i} to ${j}: activities, rubrics, and materials`); }
+  return steps;
+}
+function showProgress(doneCount, status, failed) {
+  $('mapStart').classList.add('hidden'); $('mapView').classList.add('hidden'); $('mapProgress').classList.remove('hidden');
+  $('progList').innerHTML = mapSteps().map((s, i) => `<li class="${i < doneCount ? 'done' : ''}">${esc(s)}${i < doneCount ? ' <span class="visually-hidden">(done)</span>' : ''}</li>`).join('');
+  $('progStatus').textContent = status; $('btnResume').classList.toggle('hidden', !failed);
+}
+let drafting = false;
+async function draftMap(fresh) {
+  if (drafting) return;
+  if (!KEY || !AI.model) { goConnect(); return; }
+  if (fresh || !P.map || P.map.intakeStamp !== JSON.stringify(P.intake)) P.map = { status: 'drafting', intakeStamp: JSON.stringify(P.intake), core: null, modules: [], model: AI.model, started: new Date().toISOString() };
+  drafting = true;
+  const n = +P.intake.modules, total = mapSteps().length;
+  try {
+    if (!P.map.core) {
+      showProgress(0, 'Drafting outcomes, modules, and objectives. This part takes a minute or two.');
+      const c = await llmJSON(corePrompt(), 12000);
+      if (!Array.isArray(c.dcos) || !Array.isArray(c.modules) || c.modules.length !== n) throw new Error(`The draft came back with ${c.modules?.length ?? 0} modules instead of ${n}. Select Try again.`);
+      c.modules.forEach((m, i) => { m.n = i + 1; (m.objectives || []).forEach((o, k) => { o.id = o.id || `${m.n}.${k + 1}`; }); });
+      P.map.core = c; persist(); flush();
+    }
+    for (let i = 1, step = 1; i <= n; i += BATCH, step++) {
+      const mods = P.map.core.modules.slice(i - 1, Math.min(n, i + BATCH - 1));
+      if (mods.every(m => P.map.modules[m.n - 1])) continue;
+      showProgress(step, `Drafting ${mapSteps()[step].toLowerCase()}. Each part takes a minute or two.`);
+      const r = await llmJSON(batchPrompt(mods), 14000);
+      mods.forEach(m => {
+        const got = (r.modules || []).find(x => +x.n === m.n);
+        if (!got) throw new Error(`The draft for module ${m.n} was missing. Select Try again.`);
+        got.n = m.n; got.activities = got.activities || []; got.materials = got.materials || []; got.create = got.create || [];
+        P.map.modules[m.n - 1] = got;
+      });
+      persist(); flush();
+    }
+    P.map.status = 'draft'; P.map.drafted = new Date().toISOString(); P.map.version = (P.map.version || 0) + 1;
+    persist(); flush(); showProgress(total, 'The draft is ready.'); renderMap();
+  } catch (e) {
+    const done = (P.map.core ? 1 : 0) + Math.ceil(P.map.modules.filter(Boolean).length / BATCH);
+    showProgress(done, 'Drafting stopped. ' + e.message + ' The parts already drafted are saved.', true);
+  } finally { drafting = false; }
+}
+$('btnDraft').onclick = () => draftMap(false);
+$('btnResume').onclick = () => draftMap(false);
+
+/* fixed Getting Started items */
+function gettingStarted() {
+  return [
+    { type: 'Discussion', title: 'Class Introductions', description: 'Students introduce themselves and reply to classmates.', points: 10, group: 'Getting Started', format: 'Individual', objectives: [], bloom: '', minutes: 30,
+      rubric: [{ criterion: 'Introduction', levels: [{ name: 'Exemplary', points: 6, description: 'Shares all requested information and connects the course to their goals.' }, { name: 'Proficient', points: 5, description: 'Shares all requested information.' }, { name: 'Developing', points: 3, description: 'Shares some of the requested information.' }, { name: 'Beginning', points: 1, description: 'Shares little of the requested information.' }] },
+        { criterion: 'Replies to classmates', levels: [{ name: 'Exemplary', points: 4, description: 'Replies to at least two classmates with specific comments or questions.' }, { name: 'Proficient', points: 3, description: 'Replies to two classmates.' }, { name: 'Developing', points: 2, description: 'Replies to one classmate.' }, { name: 'Beginning', points: 0, description: 'Does not reply to classmates.' }] }] },
+    { type: 'Quiz', title: 'Syllabus Acknowledgement', description: 'Students confirm they have read the syllabus and course policies.', points: 10, group: 'Getting Started', format: 'Individual', objectives: [], bloom: '', minutes: 20, rubric: [] }
+  ];
+}
+
+/* checks */
+function mapChecks(sch) {
+  const I = P.intake, c = P.map.core, mods = P.map.modules, out = [];
+  const ok = t => out.push(['k', t]), warn = t => out.push(['w', t]);
+  const wsum = c.groups.reduce((s, g) => s + (+g.weight || 0), 0);
+  wsum === 100 ? ok('The assignment group weights total 100%.') : warn(`The assignment group weights total ${wsum}%, not 100%.`);
+  const nd = c.dcos.length; (nd >= 5 && nd <= 8) ? ok(`There are ${nd} Detailed Course Outcomes.`) : warn(`There are ${nd} Detailed Course Outcomes. The usual range is 5 to 8.`);
+  if (I.cloStatus === 'yes') {
+    const clos = I.clo.filter(s => s.trim()), miss = clos.map((_, i) => i + 1).filter(k => !c.dcos.some(d => (d.clos || []).includes(k)));
+    miss.length ? warn(`Approved outcome ${miss.join(', ')} is not covered by any Detailed Course Outcome.`) : ok('Every approved outcome is covered by at least one Detailed Course Outcome.');
+  }
+  const graded = mods.flatMap(m => m.activities.filter(a => +a.points > 0));
+  const objDco = {}; c.modules.forEach(m => m.objectives.forEach(o => objDco[o.id] = o.dcos || []));
+  const assessedDco = new Set(graded.flatMap(a => (a.objectives || []).flatMap(o => objDco[o] || [])));
+  const unDco = c.dcos.filter(d => !assessedDco.has(d.id)).map(d => d.id);
+  unDco.length ? warn(`${unDco.join(', ')} ${unDco.length > 1 ? 'are' : 'is'} not assessed by any graded activity.`) : ok('Every Detailed Course Outcome is assessed by at least one graded activity.');
+  const badObj = c.modules.filter(m => m.objectives.length < 3 || m.objectives.length > 4).map(m => m.n);
+  badObj.length ? warn(`Module ${badObj.join(', ')} ${badObj.length > 1 ? 'do' : 'does'} not have 3 or 4 objectives.`) : ok('Every module has 3 or 4 objectives.');
+  const unObj = c.modules.flatMap(m => m.objectives.filter(o => !mods[m.n - 1].activities.some(a => (a.objectives || []).includes(o.id))).map(o => o.id));
+  unObj.length ? warn(`Objective ${unObj.join(', ')} ${unObj.length > 1 ? 'are' : 'is'} not assessed by an activity in its module.`) : ok('Every module objective is assessed by an activity in its module.');
+  const groupNames = new Set(c.groups.map(g => g.name));
+  const strays = [...new Set(graded.map(a => a.group).filter(g => !groupNames.has(g)))];
+  if (strays.length) warn(`Some activities use an assignment group that is not in the grading plan: ${strays.join(', ')}.`);
+  const empty = c.groups.filter(g => g.name !== 'Getting Started' && !graded.some(a => a.group === g.name)).map(g => g.name);
+  if (empty.length) warn(`The assignment group ${empty.join(', ')} has a weight but no activities.`);
+  const rub = graded.filter(a => a.type !== 'Quiz').filter(a => { const t = (a.rubric || []).reduce((s, r) => s + Math.max(0, ...(r.levels || []).map(l => +l.points || 0)), 0); return !a.rubric?.length || t !== +a.points; });
+  rub.length ? warn(`The rubric points do not match the activity points for: ${rub.map(a => a.title).join('; ')}.`) : ok('Every rubric totals its activity\u2019s points.');
+  const sig = mods.map(m => m.activities.map(a => a.type).sort().join('+')), counts = {};
+  sig.forEach(s => counts[s] = (counts[s] || 0) + 1);
+  const top = Math.max(...Object.values(counts));
+  (mods.length >= 4 && top / mods.length > 0.5) ? warn(`${top} of ${mods.length} modules use the same set of activity types. Consider more variety.`) : ok('Activity types vary across modules.');
+  const off = mods.filter(workOff).map(m => m.n);
+  off.length ? warn(`The estimated workload for module ${off.join(', ')} is outside the target of 10 to 12 hours.`) : ok('The estimated workload is within the target of 10 to 12 hours in every module.');
+  if (sch.short) warn('There are not enough teaching weeks between the start and end dates for every module. Check the dates and breaks in Course information.');
+  if (sch.bad.length) warn(`The app could not read the dates in this break: ${sch.bad.join('; ')}. Write breaks with dates, such as "Spring break: March 15 to March 19, 2027".`);
+  const last = sch.weeks.filter(w => w.module).pop(); if (last && last.due > pd(I.end)) warn(`The last module's due date (${fmtD(last.due)}) falls after the course end date.`);
+  const verify = mods.reduce((s, m) => s + m.materials.length, 0);
+  if (verify) warn(`All ${verify} learning materials are marked "verify." Open each link and confirm the source before approving the map.`);
+  return out;
+}
+
+/* rendering */
+function table(caption, head, rows) {
+  return `<table><caption>${esc(caption)}</caption><thead><tr>${head.map(h => `<th scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+const list = arr => `<ol>${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`;
+function renderMap() {
+  const I = P.intake, M = P.map, c = M.core, mods = M.modules, sch = buildSchedule();
+  const wk = n => sch.weeks.find(w => w.module === n) || {};
+  const hasClo = I.cloStatus === 'yes', clos = I.clo.filter(s => s.trim()), plos = I.plo.filter(s => s.trim());
+  const story = c.story, gs = gettingStarted();
+  const dueText = (a, n) => { const w = wk(n); if (!w.due) return ''; const d = `${fmtD(w.due)}, ${fmtT(I.dueTime || '23:59')}`; return a.type === 'Discussion' ? `Initial post ${fmtD(w.post)}; replies ${d}` : d; };
+  let h = `<div class="row"><button type="button" class="alt" id="btnRedraft">Draft the map again</button><span class="status">Draft ${M.version || 1}, made ${esc(new Date(M.drafted || Date.now()).toLocaleString())} with ${esc(M.model || '')}.</span></div>`;
+  h += `<h3>Checks</h3><ul class="checks">${mapChecks(sch).map(([k, t]) => `<li class="${k}">${k === 'w' ? '<strong>Check:</strong> ' : ''}${esc(t)}</li>`).join('')}</ul>`;
+  if ((c.notes || []).length) h += `<div class="note"><strong>Notes from the draft</strong>${list(c.notes)}</div>`;
+  h += `<h3>1. Catalog description</h3><p>${esc(I.catalog)}</p>`;
+  h += `<h3>2. Approved course learning outcomes</h3>` + (hasClo ? `<p class="hint">These are shown exactly as you entered them and are never edited.</p>${list(clos)}` : '<p>None on file. The course has no university-approved outcomes, so the Detailed Course Outcomes below serve as the course outcomes.</p>');
+  h += `<h3>3. Faculty vision</h3><p>${esc(I.vision)}</p>`;
+  h += `<h3>4. Detailed Course Outcomes</h3>` + table('Detailed Course Outcomes', ['ID', 'Outcome', hasClo ? 'Approved outcomes' : 'Program outcomes'], c.dcos.map(d => [esc(d.id), esc(d.text), esc((hasClo ? d.clos : d.plos || []).join(', '))]));
+  h += `<h3>5 and 6. Modules and objectives</h3>`;
+  c.modules.forEach(m => { h += `<h4>Module ${m.n}: ${esc(m.title)}</h4><p>${esc(m.overview)}</p>` + table(`Module ${m.n} objectives`, ['ID', 'Objective', 'Bloom\u2019s level', 'Supports'], m.objectives.map(o => [esc(o.id), esc(o.text), esc(o.bloom), esc((o.dcos || []).join(', '))])); });
+  h += `<h3>7. Learning activities</h3>` + table('Getting Started', ['Item', 'Description', 'Points', 'Group', 'Format', 'Due'], gs.map(a => [esc(`${a.type} | ${a.title}`), esc(a.description), a.points, esc(a.group), esc(a.format), esc(dueText(a, 1))]));
+  mods.forEach(m => { h += table(`Module ${m.n}: ${c.modules[m.n - 1].title}`, ['Item', 'Description', 'Points', 'Group', 'Format', 'Objectives', 'Due'], m.activities.map(a => [esc(`M${m.n}: ${a.type} | ${a.title}`), esc(a.description), +a.points || 'Ungraded', esc(a.group || ''), esc(a.format), esc((a.objectives || []).join(', ')), esc(+a.points ? dueText(a, m.n) : '')])); });
+  const objDco = {}, objMod = {}; c.modules.forEach(m => m.objectives.forEach(o => { objDco[o.id] = o; objMod[o.id] = m.n; }));
+  const rows = [];
+  c.dcos.forEach(d => c.modules.forEach(m => m.objectives.filter(o => (o.dcos || []).includes(d.id)).forEach(o => {
+    const acts = mods[m.n - 1].activities.filter(a => (a.objectives || []).includes(o.id));
+    const sit = story ? (story.modules || []).find(s => s.n === m.n) : null;
+    (acts.length ? acts : [null]).forEach(a => rows.push([esc((hasClo ? d.clos : d.plos || []).join(', ')), esc(d.id), esc(`${o.id} ${o.text}`), a ? esc(`M${m.n}: ${a.type} | ${a.title}`) : '<span class="w">No activity</span>', esc(a ? a.bloom : o.bloom)].concat(story ? [esc(sit ? sit.obstacle : '')] : [])));
+  })));
+  h += `<h3>8. Alignment matrix</h3>` + table('Alignment matrix', [hasClo ? 'Approved outcome' : 'Program outcome', 'Detailed Course Outcome', 'Module objective', 'Activity', 'Bloom\u2019s level'].concat(story ? ['Story situation'] : []), rows);
+  const all = gs.concat(mods.flatMap(m => m.activities)).filter(a => +a.points > 0);
+  h += `<h3>9. Grading plan</h3>` + table('Assignment groups', ['Group', 'Weight', 'Items', 'Points in group'], c.groups.map(g => { const it = all.filter(a => a.group === g.name); return [esc(g.name), (+g.weight || 0) + '%', it.length, it.reduce((s, a) => s + (+a.points || 0), 0)]; }));
+  h += `<h3>10. Schedule</h3><p class="hint">Dates follow your module open day (${esc(I.openDay)} at ${esc(fmtT(I.openTime || '00:00'))}) and due day (${esc(I.dueDay)} at ${esc(fmtT(I.dueTime || '23:59'))}). All times are Central Time.</p>`;
+  h += table('Week-by-week schedule', ['Week', 'Dates', 'Module', 'Opens', 'Live session', 'Due'], sch.weeks.map(w => {
+    if (w.brk) return [w.w, esc(`${fmtD(w.ws)} to ${fmtD(w.we)}`), esc(w.brk), '', '', ''];
+    if (!w.module) return [w.w, esc(`${fmtD(w.ws)} to ${fmtD(w.we)}`), 'No module', '', '', ''];
+    const items = (w.module === 1 ? gs : []).concat(mods[w.module - 1].activities).filter(a => +a.points > 0).map(a => `${a.title}: ${dueText(a, w.module)}`);
+    return [w.w, esc(`${fmtD(w.ws)} to ${fmtD(w.we)}`), esc(`Module ${w.module}: ${c.modules[w.module - 1].title}`), esc(`${fmtD(w.open)}, ${fmtT(I.openTime || '00:00')}`), w.live ? esc(`${fmtD(w.live)}, ${fmtT(c.live.time)}`) : (I.live ? esc(I.live) : ''), items.map(esc).join('<br>')];
+  }));
+  h += `<h3>11. Learning materials</h3><p class="hint">Every item is marked "verify" until you open the link and confirm the source.</p>`;
+  mods.forEach(m => { if (m.materials.length) h += table(`Module ${m.n} materials`, ['Citation', 'Link', 'Access', 'Status'], m.materials.map(x => [esc(x.citation) + ' <span class="tag verify">verify</span>', x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">Open link<span class="visually-hidden"> (opens in a new tab)</span></a>` : '[Find link]', esc(x.access), esc(x.status === 'Optional' ? 'Supplementary' : x.status)])); });
+  const cr = mods.flatMap(m => m.create.map(x => [m.n, esc(x.type), esc(x.title), esc(x.purpose), esc(x.length)]));
+  h += `<h3>12. Materials to create</h3>` + (cr.length ? table('Materials to create', ['Module', 'Type', 'Working title', 'Purpose', 'Target length'], cr) : '<p>None.</p>');
+  h += `<h3>13. Estimated student workload</h3><p class="hint">The target is 10 to 12 hours of student engagement per module, counting activities, materials, and other preparation. Modules outside that range are marked "check."</p>`;
+  h += table('Workload by module', ['Module', 'Activities', 'Materials', 'Other preparation', 'Total hours'], mods.map(m => { const a = m.activities.reduce((s, x) => s + (+x.minutes || 0), 0), r = m.materials.reduce((s, x) => s + (+x.minutes || 0), 0); return [m.n, (a / 60).toFixed(1), (r / 60).toFixed(1), ((+m.otherMinutes || 0) / 60).toFixed(1), `${(moduleMinutes(m) / 60).toFixed(1)}${workOff(m) ? ' <span class="w">(check)</span>' : ''}`]; }));
+  h += `<h3>14. Draft Canvas rubrics</h3><p class="hint">These are entered as Canvas rubrics when the course is built. Each has four levels, and the top level totals the activity's points.</p>`;
+  gs.concat(mods.flatMap(m => m.activities.map(a => Object.assign({ mod: m.n }, a)))).filter(a => a.rubric && a.rubric.length).forEach(a => {
+    const lv = ['Exemplary', 'Proficient', 'Developing', 'Beginning'];
+    h += `<details><summary>${esc(a.mod ? `M${a.mod}: ${a.type} | ${a.title}` : `${a.type} | ${a.title}`)} (${+a.points} points)</summary>` + table(`Rubric for ${a.title}`, ['Criterion'].concat(lv), a.rubric.map(r => [esc(r.criterion)].concat(lv.map(n => { const l = (r.levels || []).find(x => x.name === n) || {}; return `<strong>${+l.points || 0} pts</strong><br>${esc(l.description || '')}`; })))) + '</details>';
+  });
+  h += `<h3>15. Course story</h3>`;
+  if (!story) h += '<p>You chose to leave out a course story.</p>';
+  else {
+    h += `<p><strong>${esc(story.organization?.name)}</strong>: ${esc(story.organization?.description)}</p>` + table('Protagonists', ['Name', 'Role', 'Description'], (story.protagonists || []).map(p => [esc(p.name), esc(p.role), esc(p.description)]));
+    h += table('Story by module', ['Module', 'Setting', 'Obstacle'], (story.modules || []).map(s => [s.n, esc(s.setting), esc(s.obstacle)])) + `<p><strong>Final challenge:</strong> ${esc(story.finalChallenge)}</p>`;
+  }
+  h += `<h3>16. AI practice plan</h3>`;
+  const ai = mods.filter(m => m.study || m.practice);
+  if (!I.aiStudy && !I.aiPractice) h += '<p>You chose not to include AI practice.</p>';
+  else if (!ai.length) h += '<p>The draft did not suggest AI practice for any module. You can ask for it during review.</p>';
+  else ai.forEach(m => {
+    h += `<h4>Module ${m.n}</h4>`;
+    if (m.study) h += `<details><summary>Study notebook</summary><p class="lbl">Sources to add</p>${list(m.study.sources || [])}<p class="lbl">Study aids to create</p>${list(m.study.aids || [])}<p class="lbl">Suggested student questions</p>${list(m.study.questions || [])}</details>`;
+    if (m.practice) h += `<details><summary>Practice notebook</summary>${table('Cases', ['Case', 'Bloom\u2019s level', 'Summary'], (m.practice.cases || []).map(x => [esc(x.title), esc(x.bloom), esc(x.summary)]))}<p class="lbl">Practice instructions</p><p style="white-space:pre-wrap">${esc(m.practice.instructions)}</p><p class="lbl">Student backup prompt</p><p style="white-space:pre-wrap">${esc(m.practice.backup)}</p></details>`;
+  });
+  h += `<div class="note"><strong>Next:</strong> Review and approval, where you comment on the map and the app revises it, is the next part of the app to be built.</div>`;
+  const v = $('mapView'); v.className = 'map'; v.innerHTML = h;
+  $('mapStart').classList.add('hidden'); $('mapProgress').classList.add('hidden');
+  $('btnRedraft').onclick = () => { if (confirm('Draft the whole course map again? The current draft will be replaced.')) draftMap(true); };
+}
+function showStage2() {
+  const M = P.map;
+  if (M && M.status === 'draft' && M.core && M.modules.filter(Boolean).length === +P.intake.modules) { renderMap(); return; }
+  $('mapView').classList.add('hidden');
+  if (M && M.core && !drafting) { showProgress((M.core ? 1 : 0) + Math.ceil(M.modules.filter(Boolean).length / BATCH), 'Drafting stopped before it finished. The parts already drafted are saved.', true); return; }
+  if (!drafting) { $('mapStart').classList.remove('hidden'); $('mapProgress').classList.add('hidden'); }
+}
+
 /* ---------- steps ---------- */
 function go(n, focus = true) {
   document.querySelectorAll('nav.steps button').forEach(b => { const s = +b.dataset.step; b.disabled = s > P.stage; b.toggleAttribute('aria-current', s === n); if (s === n) b.setAttribute('aria-current', 'step'); });
   $('step1').classList.toggle('hidden', n !== 1); $('step2').classList.toggle('hidden', n !== 2);
+  if (n === 2) showStage2();
   if (focus) $('main').focus();
 }
 document.querySelectorAll('nav.steps button').forEach(b => b.onclick = () => go(+b.dataset.step));

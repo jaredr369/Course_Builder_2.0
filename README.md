@@ -42,6 +42,7 @@ If a test is blocked when the file is opened directly, serve the folder locally 
 | `docs/project-instructions.md` | What the app does, stage by stage (source of truth) |
 | `docs/template-spec.md` | How every course the app builds is structured (source of truth) |
 | `tools/` | Scripts to repackage the template, regenerate the preview, make button images, and check a package |
+| `tests/` | Browser tests for the app. They use a simulated TAMU AI Chat, so no key is needed. Run `python3 tests/intake_validation.py` or `python3 tests/course_map.py` (needs Playwright for Python). |
 
 ## Changing the template
 

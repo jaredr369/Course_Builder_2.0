@@ -66,13 +66,21 @@ The app generates items 4 through 16. The faculty member reviews and edits; they
 10. Week-by-week schedule with real dates for module openings, live sessions, and every due date
 11. Learning materials for each module, marked Required or Supplementary (see the materials rules below)
 12. Materials to create: one row per item with module, type (video, audio, text, slides, dataset, interactive reading, instructor-authored reading, or scenario run-through), working title, purpose, and target length
-13. Estimated student workload per module, checked against the credit hours
+13. Estimated student workload per module, checked against the target of 10 to 12 hours
 14. A draft Canvas rubric for each graded activity, with criteria and four rating levels whose points total the activity's points
 15. Course story (strongly suggested, drafted by default unless the faculty member chose to leave it out): a fictional organization, one to three fictional protagonists, and for each module a setting within the organization and an obstacle tied to that module's objectives, building toward a final challenge that lines up with the major project. See Course story in the Template Spec.
 16. AI practice plan, for the modules the faculty member chose:
     - Study notebook: the sources to add (only ones the faculty member has the rights to share), the study aids to create, and suggested student questions.
     - Practice notebook: practice instructions with two to four cases tied to the module objectives and the story, listed from lower to higher Bloom's level, plus a student backup prompt.
     See AI practice in the Template Spec.
+
+How the app drafts the map:
+- The app drafts the map in parts so that long courses fit within TAMU AI Chat's reply limits. The first part covers the Detailed Course Outcomes, modules, objectives, assignment groups, major project, and course story. Each later part covers two modules: activities, rubrics, materials, materials to create, and AI practice. Each later part sees the activities already planned, so it can vary them.
+- Each finished part is saved in the browser. If drafting stops, the faculty member can try again from where it stopped.
+- The app works out the schedule, due dates, alignment matrix, grading totals, and workload itself, so these are exact rather than written by the AI. Breaks are read from the dates in each break line.
+- The app adds the Getting Started items (Discussion | Class Introductions and Quiz | Syllabus Acknowledgement) to the Getting Started group.
+- The workload target is 10 to 12 hours of student engagement per module, counting activities, materials, and other preparation. The AI is asked to plan within that range, and the app marks any module outside it.
+- Before the map is shown, the app checks that the weights total 100%, that every approved outcome is covered, that every Detailed Course Outcome is assessed, that each module has 3 or 4 objectives and each objective is assessed, that rubrics total their activity's points, activity variety, workload, and that the schedule fits. Each problem is listed at the top of the map.
 
 Bloom's levels:
 - 100 to 200 level: mostly Remember, Understand, and Apply
