@@ -37,7 +37,8 @@ textarea{min-height:96px;resize:vertical}
 .choices label{font-weight:400;display:flex;gap:8px;align-items:flex-start;margin:6px 0}
 .choices input{margin-top:5px}
 button,.btn{font:inherit;padding:9px 18px;border-radius:6px;border:2px solid var(--m);background:var(--m);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
-button.alt{background:#fff;color:var(--m)}
+button.alt,.btn.alt{background:#fff;color:var(--m)}
+.btn.small{padding:4px 10px;font-size:14px}
 button.small{padding:4px 10px;font-size:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}
 .note{border-left:6px solid var(--g);background:var(--soft);padding:12px 16px;border-radius:0 6px 6px 0;margin:12px 0}
@@ -56,6 +57,11 @@ dialog .bd{padding:4px 20px 20px}
 .intro ol{padding-left:28px}
 .connect{border:1px solid var(--line);border-left:6px solid var(--m);border-radius:0 8px 8px 0;padding:4px 20px 12px;margin:20px 0;background:var(--soft)}
 .connect h3{color:var(--m);margin:12px 0 4px}
+.cstep{display:flex;gap:14px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin:12px 0}
+.cstep .num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--m);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.cstep>div{flex:1}.cstep p{margin:4px 0}.ct{font-weight:700}
+.keyrow{display:flex;gap:8px;flex-wrap:wrap}.keyrow input{flex:1;min-width:220px;font:inherit;padding:9px 11px;border:1px solid #767676;border-radius:6px}
+#courseInfo:focus{outline:none}
 .prefill{background:#fff8e5;border:1px solid #e5c36b;border-radius:4px;font-size:12px;padding:0 6px;margin-left:6px;font-weight:400}
 </style>
 </head>
@@ -94,23 +100,36 @@ dialog .bd{padding:4px 20px 20px}
     </ol>
     <p>Your work is saved in this browser as you go. To keep a copy on your computer, or to continue on a different computer, select <strong>Save project</strong> at the top of the page.</p>
 
-    <div class="connect" aria-labelledby="connectH">
+    <div class="connect" id="connectBox" aria-labelledby="connectH">
       <h3 id="connectH">Connect TAMU AI Chat</h3>
-      <p id="connState" class="status" aria-live="polite"></p>
-      <p>The app uses TAMU AI Chat to read your syllabus and to draft your course map. To connect it, you need a TAMU AI Chat API key. An API key is a private code that lets this app use TAMU AI Chat on your behalf. Anything the app does with your key counts toward your own TAMU AI Chat usage allowance.</p>
-      <ol>
-        <li>Sign in to <a href="https://tamu.ai/" target="_blank" rel="noopener">TAMU AI Chat</a> with your NetID and password.</li>
-        <li>Create an API key by following the steps in the TAMU AI Chat guide, <a href="https://docs.tamus.ai/docs/prod/advanced/" target="_blank" rel="noopener">How to get your API key</a>.</li>
-        <li>Copy the key. Treat it like a password: do not share it, and do not send it by email.</li>
-        <li>Select <strong>Connect TAMU AI Chat</strong> below, and paste the key into the API key box.</li>
-        <li>Select <strong>Check key and load models</strong>, choose a model from the list, and select <strong>Done</strong>.</li>
-      </ol>
-      <div class="row"><button type="button" id="btnConnect">Connect TAMU AI Chat</button></div>
-      <p class="hint">You can fill in the course information before you connect. You need the connection to fill in answers from a syllabus and to create the course map.</p>
+      <div id="connOff">
+        <p>The app uses TAMU AI Chat to read your syllabus and to draft your course map. To connect it, copy a key from TAMU AI Chat, the same site you already sign in to with your NetID, and paste it below. If you keep "Remember my key on this computer" checked, you only need to do this once on each computer.</p>
+        <div class="cstep"><span class="num" aria-hidden="true">1</span><div>
+          <p class="ct">Open TAMU AI Chat</p>
+          <p>Open TAMU AI Chat in a new tab and sign in with your NetID and password.</p>
+          <p><a class="btn alt small" href="https://tamu.ai/" target="_blank" rel="noopener">Open TAMU AI Chat (opens in a new tab)</a></p>
+        </div></div>
+        <div class="cstep"><span class="num" aria-hidden="true">2</span><div>
+          <p class="ct">Copy your key</p>
+          <p>In TAMU AI Chat, click your name in the lower-left corner, then select <strong>Settings</strong>, then <strong>Account</strong>. Next to <strong>API keys</strong>, select <strong>Show</strong>. Select <strong>Create new secret key</strong>, and then copy the key.</p>
+        </div></div>
+        <div class="cstep"><span class="num" aria-hidden="true">3</span><div>
+          <p class="ct"><label for="quickKey">Paste your key here</label></p>
+          <div class="keyrow"><input id="quickKey" type="password" autocomplete="off" placeholder="Paste your key here. It starts with sk-"><button type="button" id="btnQuick">Connect</button></div>
+          <div class="choices"><label><input id="quickRemember" type="checkbox" checked> Remember my key on this computer. Uncheck this on a shared or public computer.</label></div>
+          <p id="quickStatus" class="status" aria-live="polite"></p>
+        </div></div>
+        <p class="hint">Keep the key to yourself, like a password. If you get stuck, your instructional designer can walk you through these steps.</p>
+        <p><a href="#courseInfo" id="skipAi">Continue without AI for now</a> <span class="hint">You can fill in the course information first. You need the connection to fill in answers from a syllabus and to create the course map.</span></p>
+      </div>
+      <div id="connOn" class="hidden">
+        <p id="connState" aria-live="polite"></p>
+        <div class="row"><button type="button" class="alt small" id="btnChangeModel">Change the model</button><button type="button" class="alt small" id="btnDisconnect">Disconnect</button></div>
+      </div>
     </div>
   </section>
 
-  <h2>Course information</h2>
+  <h2 id="courseInfo" tabindex="-1">Course information</h2>
   <p class="lead">Answer the questions below. Items marked "required" must be complete before the app can draft your course map. You can stop at any time and come back later.</p>
 
   <div id="errSummary" class="note bad hidden" role="alert" tabindex="-1"></div>
@@ -334,14 +353,46 @@ function openSettings(msg) {
   $('sModel').value = AI.model;
   $('dlgSettings').showModal();
 }
-$('btnSettings').onclick = () => openSettings();
-$('btnConnect').onclick = () => openSettings();
+$('btnSettings').onclick = () => { if (KEY && AI.model) openSettings(); else { $('connectBox').scrollIntoView(); $('quickKey').focus(); } };
 function showConn() {
   const on = !!(KEY && AI.model);
   $('aiState').textContent = on ? 'Connected to TAMU AI Chat' : 'Not connected to TAMU AI Chat';
-  $('connState').innerHTML = on ? '<strong>Connected.</strong> The app will use the model ' + AI.model.replace(/[<>&]/g, '') + '. To change the key or the model, select Connect TAMU AI Chat again.' : '<strong>Not connected yet.</strong> Follow the steps below to connect.';
-  $('btnConnect').textContent = on ? 'Change connection' : 'Connect TAMU AI Chat';
+  $('connOff').classList.toggle('hidden', on); $('connOn').classList.toggle('hidden', !on);
+  $('btnSettings').textContent = on ? 'TAMU AI Chat settings' : 'Connect TAMU AI Chat';
+  if (on) $('connState').innerHTML = '<strong>Connected.</strong> The app will use the model <strong></strong> to draft your course. You can change the model or disconnect below.';
+  if (on) $('connState').querySelector('strong:last-child').textContent = AI.model;
 }
+const PREFER = [/claude.*(opus|sonnet)/i, /gpt-?5/i, /gpt-?4\.?1/i, /gpt-?4o/i, /gemini.*pro/i];
+function pickModel(ids) { for (const re of PREFER) { const m = ids.find(id => re.test(id)); if (m) return m; } return ids[0] || ''; }
+async function loadModels(key) {
+  const r = await fetch(AI.base.replace(/\/+$/, '') + '/models', { headers: { Authorization: 'Bearer ' + key } });
+  if (r.status === 401 || r.status === 403) throw new Error('TAMU AI Chat did not accept this key. Check that you copied the whole key, or create a new one.');
+  if (!r.ok) throw new Error('TAMU AI Chat returned error ' + r.status + '. Please try again in a few minutes.');
+  const j = await r.json(); return (j.data || j).map(m => m.id || m).filter(Boolean);
+}
+$('btnQuick').onclick = async () => {
+  const key = $('quickKey').value.trim(), st = $('quickStatus');
+  if (!key) { st.textContent = 'Paste your key into the box first, then select Connect.'; $('quickKey').focus(); return; }
+  st.textContent = 'Connecting to TAMU AI Chat...';
+  try {
+    const ids = await loadModels(key);
+    if (!ids.length) throw new Error('TAMU AI Chat accepted the key but listed no models. Contact your instructional designer for help.');
+    KEY = key; AI.model = ids.includes(AI.model) ? AI.model : pickModel(ids);
+    safe(() => localStorage.setItem(SCONF, JSON.stringify(AI)));
+    safe(() => { localStorage.removeItem(SKEY); sessionStorage.removeItem(SKEY); });
+    safe(() => ($('quickRemember').checked ? localStorage : sessionStorage).setItem(SKEY, KEY));
+    $('quickKey').value = ''; st.textContent = ''; showConn();
+  } catch (e) {
+    st.textContent = e instanceof TypeError ? 'The app could not reach TAMU AI Chat. Check your internet connection and try again. If the problem continues, your browser may be blocking the connection; tell your instructional designer.' : e.message;
+  }
+};
+$('quickKey').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('btnQuick').click(); } });
+$('btnChangeModel').onclick = () => openSettings('To change the model, select Check key and load models, choose a model from the list, and select Done.');
+$('btnDisconnect').onclick = () => {
+  KEY = ''; AI.model = ''; safe(() => { localStorage.removeItem(SKEY); sessionStorage.removeItem(SKEY); localStorage.setItem(SCONF, JSON.stringify(AI)); });
+  showConn(); $('quickKey').focus();
+};
+$('skipAi').onclick = e => { e.preventDefault(); $('courseInfo').focus(); $('courseInfo').scrollIntoView(); };
 $('sTest').onclick = async () => {
   $('sStatus').textContent = 'Checking the key...';
   try {
