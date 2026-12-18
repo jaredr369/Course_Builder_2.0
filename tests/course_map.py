@@ -1,14 +1,14 @@
 """Checks the Course map step with a simulated TAMU AI Chat: streamed replies, drafting in parts, resuming after an error,
 the schedule with a spring break, the alignment matrix, and the checks.
 The simulated service drops any long request that is not streamed, the way a gateway timeout would.
-Run: python3 tests/course_map.py [path-to-chrome]. Add --no-stream to check the fallback when streaming is refused, --cut to check a reply that stops partway, or --long to check that a too-long reply is split. Needs Playwright for Python. No real key is used."""
+Run: python3 tests/course_map.py [path-to-chrome]. Add --no-stream to check the fallback when streaming is refused, --cut to check a reply that stops partway, or --long to check a reply that is too long. Needs Playwright for Python. No real key is used."""
 import asyncio, functools, http.server, json, pathlib, re, sys, threading
 from playwright.async_api import async_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PORT = 8765
 APP = f'http://localhost:{PORT}/index.html'  # served like GitHub Pages; browsers do not reliably keep saves for pages opened from a file
 NO_STREAM = '--no-stream' in sys.argv
-LONG = '--long' in sys.argv  # the reply for modules 3 and 4 together is too long, so the app must split them
+LONG = '--long' in sys.argv  # the reply for module 3 is too long once; the app must say so, and Try again must finish
 CUT = '--cut' in sys.argv  # the first streamed reply stops partway, then the service recovers
 args = [a for a in sys.argv[1:] if not a.startswith('--')]
 CHROME = args[0] if args else None
@@ -42,7 +42,7 @@ def mod(n):
           'objectives': [f'{n}.3'], 'bloom': 'Analyze', 'minutes': 90, 'rubric': [{'criterion': 'A', 'levels': lv(10)}]}]
     if n % 2: a[1]['type'] = 'Discussion'
     else: a[0]['type'] = 'Group Assignment'; a[0]['format'] = 'Group'; a[0]['group'] = 'Assignments'
-    return {'n': n, 'activities': a, 'materials': [{'citation': 'Author, A. (2024). Sample. Publisher.', 'url': 'https://example.org/x', 'access': 'open', 'status': 'Optional', 'minutes': 60}],
+    return {'n': n, 'activities': a, 'materials': [{'find': 'A peer-reviewed study on sample topic.', 'type': 'article', 'objectives': [f'{n}.1'], 'status': 'Optional', 'minutes': 60, 'searchTerms': ['sample topic', 'teams'], 'facultyItem': False}],
             'create': [], 'otherMinutes': 180 if n != 5 else 30, 'study': None,
             'practice': {'cases': [{'title': 'Case', 'bloom': 'Apply', 'summary': 's'}], 'instructions': 'Practice text.', 'backup': 'Backup text.'} if n == 1 else None}
 
@@ -69,10 +69,11 @@ async def main():
             calls['plain'] += 1
             if not NO_STREAM: return await route.abort('connectionreset')  # a long request that is not streamed times out
         if 'Plan these modules now' in prompt:
+            calls['lastBatch'] = prompt
             if calls['fail_once'] and 'Planthesemodulesnow:[{"n":3' in prompt.replace(' ', '').replace('\n', ''):
                 calls['fail_once'] = False
                 return await route.fulfill(status=429, body='{}')
-            if LONG and 'Planthesemodulesnow:[{"n":3' in prompt.replace(' ', '').replace('\n', '') and '"n":4,"title"' in prompt.split('Plan these modules now:')[1].replace(' ', ''):
+            if LONG and not calls.get('long') and 'Planthesemodulesnow:[{"n":3' in prompt.replace(' ', '').replace('\n', ''):
                 calls['long'] = calls.get('long', 0) + 1
                 sse = 'data: ' + json.dumps({'choices': [{'delta': {'content': '{"modules": [{"n": 3, "activities": ['}, 'finish_reason': None}]}) + '\n\n'
                 sse += 'data: ' + json.dumps({'choices': [{'delta': {}, 'finish_reason': 'length'}]}) + '\n\ndata: [DONE]\n\n'
@@ -108,12 +109,17 @@ async def main():
             await pg.click('#btnResume'); await pg.wait_for_selector('#btnResume:not(.hidden)', timeout=10000)
         print('after error:', await pg.inner_text('#progStatus'))
         print('saved modules before resume:', await pg.evaluate("JSON.parse(localStorage.getItem('tcb.project.v1')).map.modules.filter(Boolean).length"))
+        if LONG:
+            await pg.click('#btnResume'); await pg.wait_for_selector('#btnResume:not(.hidden)', timeout=10000)
+            print('after too-long reply:', await pg.inner_text('#progStatus'))
         await pg.click('#btnResume'); await pg.wait_for_selector('#mapView.map', timeout=10000)
         print('too-long replies:', calls.get('long', 0), '| status line:', await pg.inner_text('#mapView .row .status'))
         print('calls:', calls['n'], '| streamed:', calls['stream'], '| not streamed:', calls['plain'], '| sent to second address:', calls['second'])
         checks = await pg.inner_text('.checks'); print('CHECKS:\n' + checks)
         sched = await pg.inner_text('table:has(caption:text("Week-by-week schedule"))'); print('SCHEDULE:\n' + sched)
         print('matrix rows:', await pg.locator('table:has(caption:text("Alignment matrix")) tbody tr').count())
+        print('materials table:', (await pg.inner_text('table:has(caption:text("Module 1 suggested materials"))')).replace('\n', ' | '))
+        print('no citations or links asked for:', 'Never name a specific article' in calls.get('lastBatch', ''))
         print('Optional shown anywhere:', 'Optional' in await pg.inner_text('#mapView'))
         print('CLO verbatim:', 'Explain sample idea A.' in await pg.inner_text('#mapView'))
         await pg.reload(); await pg.wait_for_selector('nav.steps button[data-step="2"]:not([disabled])', timeout=20000); await pg.click('nav.steps button[data-step="2"]'); await pg.wait_for_selector('#mapView.map', timeout=20000)

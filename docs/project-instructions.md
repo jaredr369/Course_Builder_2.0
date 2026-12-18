@@ -64,7 +64,7 @@ The app generates items 4 through 16. The faculty member reviews and edits; they
 8. Alignment matrix: approved outcome (when there are any) to Detailed Course Outcome to module objective to activity, with the activity's Bloom's level and, when the course has a story, the module's story situation. Without approved outcomes, the matrix starts at the program outcome and the Detailed Course Outcome.
 9. Grading plan: assignment groups and weights that total 100%
 10. Week-by-week schedule with real dates for module openings, live sessions, and every due date
-11. Learning materials for each module, marked Required or Supplementary (see the materials rules below)
+11. Suggested learning materials for each module, marked Required or Supplementary. The app describes what to look for; the faculty member chooses the actual materials (see the materials rules below).
 12. Materials to create: one row per item with module, type (video, audio, text, slides, dataset, interactive reading, instructor-authored reading, or scenario run-through), working title, purpose, and target length
 13. Estimated student workload per module, checked against the target of 10 to 12 hours
 14. A draft Canvas rubric for each graded activity, with criteria and four rating levels whose points total the activity's points
@@ -75,15 +75,14 @@ The app generates items 4 through 16. The faculty member reviews and edits; they
     See AI practice in the Template Spec.
 
 How the app drafts the map:
-- The app drafts the map in parts so that long courses fit within TAMU AI Chat's reply limits. The first part covers the Detailed Course Outcomes, module titles and overviews, assignment groups, and major project. The second covers the module objectives and the course story. Each later part covers two modules: activities, rubrics, materials, materials to create, and AI practice. Each later part sees the activities already planned, so it can vary them.
-- If the reply for two modules is too long and is cut off, the app drafts those modules one at a time instead, without any action from the faculty member.
+- The app drafts the map in parts so that long courses fit within TAMU AI Chat's reply limits. The first part covers the Detailed Course Outcomes, module titles and overviews, assignment groups, and major project. The second covers the module objectives and the course story. Each later part covers one module: activities, rubrics, material suggestions, materials to create, and AI practice. Each later part sees the activities already planned, so it can vary them.
 - When TAMU AI Chat includes token counts with its replies, the app adds them up and shows the total while drafting and on the finished map. The app cannot show the faculty member's remaining allowance unless TAMU AI Chat reports it.
 - The app asks TAMU AI Chat to stream each reply, so text arrives while it is written and the connection does not time out on long replies. The page shows how much text has arrived. If streaming is not accepted, the app asks for the whole reply at once instead. A long request is sent only to the address that already worked, never repeated at the other address.
 - Each finished part is saved in the browser. If drafting stops, the faculty member can try again from where it stopped.
 - The app works out the schedule, due dates, alignment matrix, grading totals, and workload itself, so these are exact rather than written by the AI. Breaks are read from the dates in each break line.
 - The app adds the Getting Started items (Discussion | Class Introductions and Quiz | Syllabus Acknowledgement) to the Getting Started group.
 - The workload target is 10 to 12 hours of student engagement per module, counting activities, materials, and other preparation. The AI is asked to plan within that range, and the app marks any module outside it.
-- Before the map is shown, the app checks that the weights total 100%, that every approved outcome is covered, that every Detailed Course Outcome is assessed, that each module has 3 or 4 objectives and each objective is assessed, that rubrics total their activity's points, activity variety, workload, and that the schedule fits. Each problem is listed at the top of the map.
+- Before the map is shown, the app reminds the faculty member that materials are suggestions to choose and confirm, and checks that the weights total 100%, that every approved outcome is covered, that every Detailed Course Outcome is assessed, that each module has 3 or 4 objectives and each objective is assessed, that rubrics total their activity's points, activity variety, workload, and that the schedule fits. Each problem is listed at the top of the map.
 
 Bloom's levels:
 - 100 to 200 level: mostly Remember, Understand, and Apply
@@ -115,11 +114,13 @@ AI practice rules:
 - Students who cannot or prefer not to use AI tools always have another way to practice, such as a scenario run-through.
 
 Materials rules:
-- AI-curated materials come from current, industry-respected providers: peer-reviewed journals, established publishers, professional associations, open textbooks, and licensed media libraries.
-- Faculty can add their own sources. The app accepts them if they are current and come from reputable, industry-respected sources, and it flags any that look outdated or weak.
-- Every item has a full citation, a link, and an access type (open, library, or student purchase).
+- The app cannot search the internet or library databases, so it does not find, cite, or check sources. It tells the faculty member this plainly in the map.
+- For each module, the app suggests what to look for: a one-sentence description of the material, its type (article, book chapter, case, video, podcast, dataset, professional report, or website), the objectives it supports, Required or Supplementary, estimated student time, and search terms.
+- The app never names a specific article, book, author, publisher, website, or link in a suggestion, and never writes a citation. The only named items are the materials the faculty member listed at intake, which are marked "Your material" and placed in the modules where they fit.
+- Suggestions point to kinds of sources from industry-respected providers: peer-reviewed journals, established publishers, professional associations, open textbooks, and licensed media libraries.
+- The map points faculty to places to look: TAMU Libraries (including help from a librarian), and Consensus and Scite, which search peer-reviewed research.
+- The faculty member chooses and confirms every material. In the built course, each chosen material has a full citation, a link, and an access type (open, library, or student purchase).
 - Materials beyond the required ones are labeled "Supplementary," never "Optional."
-- Never invent a source. Mark every curated item "verify" until the faculty member confirms the link works.
 - Link to copyrighted material. Never copy its text into the course.
 - Every image the faculty member did not create carries a TASL credit (Title, Author, Source, License), as the Template Spec describes. The app never invents attribution details; unknown parts stay [bracketed] and are flagged.
 - Two kinds of instructor-written readings are available, and both are optional:
@@ -137,7 +138,7 @@ Materials rules:
 - Build the .imscc exactly as the Template Spec describes: structure, page patterns, naming, branding, banner images, homepage buttons, image attribution, course story, AI practice, blocks, publishing, and Canvas settings.
 - Build the course file set at the same time, from the same content (see Course file set).
 - The package is imported into a development course shell. Everything imports published, including graded items, so the instructional designer or faculty member can review the course with View as Student. The one exception is Instructor Resources, which is never published.
-- Fill every page with the approved map content. Leave [bracketed] placeholders only where the faculty member must supply something, such as a video embed or a headshot.
+- Fill every page with the approved map content. Leave [bracketed] placeholders only where the faculty member must supply something, such as a video embed, a headshot, or a learning material. Each material suggestion becomes a placeholder in the module's Readings and Media section, such as "[Add a peer-reviewed study on psychological safety in work teams]".
 - When the course has no university-approved outcomes, leave the Approved Course Learning Outcomes section off the Syllabus Information page and list only the Detailed Course Outcomes there and on the Welcome page.
 - When the course has a story, add The Story of This Course to the Welcome page, a Story Situation callout to each Overview Introduction, the situation to each activity's Purpose where it fits, and a filled-in Story Guide page to Instructor Resources.
 - When the course has AI practice, add a Study Notebook heading to Readings and Media and a Practice with AI section to each chosen module's Overview page, and a filled-in AI Practice Setup page to Instructor Resources. Notebook links are text links and stay [bracketed] until the faculty member creates and shares the notebooks.

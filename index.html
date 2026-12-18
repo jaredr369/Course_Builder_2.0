@@ -80,7 +80,6 @@ ol.tight{padding-left:22px;margin:4px 0}ol.tight li{margin:2px 0}
 .map summary{cursor:pointer;font-weight:600}
 .checks li{margin:4px 0}.checks .w{color:var(--bad)}.checks .k{color:var(--ok)}
 .tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:4px;padding:0 6px;margin-left:4px;background:var(--soft)}
-.tag.verify{background:#fff8e5;border-color:#e5c36b}
 #progList li.done::marker{content:"\2713  ";color:var(--ok)}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .map .w{color:var(--bad);font-weight:600}
@@ -290,7 +289,7 @@ ol.tight{padding-left:22px;margin:4px 0}ol.tight li{margin:2px 0}
   <h2>Course map</h2>
   <p class="lead">The course map is the plan for your whole course. The app drafts it from your course information, and you review it before anything is built.</p>
   <div id="mapStart">
-    <p>The draft includes your Detailed Course Outcomes, module titles and objectives, learning activities with rubrics, the grading plan, a schedule with real dates, learning materials, a workload estimate, an alignment matrix, and, if you chose them, a course story and an AI practice plan.</p>
+    <p>The draft includes your Detailed Course Outcomes, module titles and objectives, learning activities with rubrics, the grading plan, a schedule with real dates, suggestions for learning materials, a workload estimate, an alignment matrix, and, if you chose them, a course story and an AI practice plan.</p>
     <p>Drafting takes several minutes, because the app writes the map in parts. Keep this tab open while it works. If the connection drops, you can pick up where it stopped.</p>
     <div class="row"><button type="button" id="btnDraft">Draft my course map</button></div>
   </div>
@@ -771,7 +770,7 @@ $('openFile').onchange = async () => {
 
 /* ---------- Stage 2: course map ---------- */
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const BATCH = 2;
+const BATCH = 1; // one module per request keeps each reply short enough to finish
 const SYS = 'You are an experienced instructional designer at Texas A&M University helping a faculty member plan a Canvas course. Write in plain, direct language that faculty and students can follow. Use few dashes. Do not always give examples in groups of three. Use adjectives only when they add meaning. Never include student names or any student information. Never write Texas A&M policy statements. Never copy copyrighted text. Return only one JSON object, with no text before or after it.';
 
 function bloomGuide(num) {
@@ -879,7 +878,7 @@ Return JSON: {"modules": [{
  "n": 1,
  "activities": [{"type": "Assignment", "title": "...", "description": "...", "points": 50, "group": "Assignments", "format": "Individual", "objectives": ["1.1"], "bloom": "Apply", "minutes": 120,
    "rubric": [{"criterion": "...", "levels": [{"name": "Exemplary", "points": 20, "description": "..."}, {"name": "Proficient", "points": 16, "description": "..."}, {"name": "Developing", "points": 12, "description": "..."}, {"name": "Beginning", "points": 6, "description": "..."}]}]}],
- "materials": [{"citation": "...", "url": "...", "access": "open", "status": "Required", "minutes": 45}],
+ "materials": [{"find": "...", "type": "article", "objectives": ["1.1"], "status": "Required", "minutes": 45, "searchTerms": ["...", "..."], "facultyItem": false}],
  "create": [{"type": "video", "title": "...", "purpose": "...", "length": "8 minutes"}],
  "otherMinutes": 60,
  "study": null,
@@ -896,9 +895,12 @@ Rules for activities:
 - Keep the total student time for each module (activities, materials, and "otherMinutes" for other preparation) between 10 and 12 hours, and steady from module to module. This is the target for student engagement and rigor in every module.
 
 Rules for materials:
-- List the learning materials for each module, marked "Required" or "Supplementary". Never use the word "Optional".
-- Use current sources from industry-respected providers: peer-reviewed journals, established publishers, professional associations, open textbooks, and licensed media libraries. Include the faculty member's own materials where they fit.
-- Never invent a source. List only sources you are confident exist. Give a full APA 7 citation. Give the URL only if you are confident of it, such as a DOI link or the publisher's page; otherwise use "". "access" is open, library, or student purchase.
+- You cannot search the internet or library databases, so you cannot find or check sources. Suggest what the faculty member should look for instead.
+- "find" describes the material to look for in one plain sentence, such as "A peer-reviewed study on how psychological safety affects team learning." Never name a specific article, book, author, publisher, website, or URL, and never write a citation.
+- The one exception: when a material the faculty member already has fits this module, list it with "facultyItem": true and "find" set to the material as they described it.
+- "type" is one of: article, book chapter, case, video, podcast, dataset, professional report, website. Prefer kinds of sources from industry-respected providers, such as peer-reviewed journals, established publishers, professional associations, open textbooks, and licensed media libraries.
+- "objectives" lists the module objective IDs the material supports. "status" is "Required" or "Supplementary". Never use the word "Optional". "minutes" is the time a typical student needs.
+- "searchTerms" gives 2 to 4 short search phrases the faculty member can use in a library database or research tool.
 - "create" lists materials the faculty member or TLI would make for the module. "type" is one of: video, audio, text, slides, dataset, interactive reading, instructor-authored reading, scenario run-through. Use [] if nothing needs to be made.
 
 Rules for AI practice: ${ai.length ? `The faculty member wants ${ai.join(' and ')}. AI practice is optional, ungraded, and never replaces an assessment. Use NotebookLM notebooks.` : 'The faculty member did not choose AI practice. Set "study" and "practice" to null.'}
@@ -963,7 +965,7 @@ function moduleMinutes(m) {
 /* drafting */
 function mapSteps() {
   const n = +P.intake.modules, steps = ['Outcomes, module titles, and grading groups', 'Module objectives' + (P.intake.story === 'no' ? '' : ' and course story')];
-  for (let i = 1; i <= n; i += BATCH) { const j = Math.min(n, i + BATCH - 1); steps.push(i === j ? `Module ${i}: activities, rubrics, and materials` : `Modules ${i} to ${j}: activities, rubrics, and materials`); }
+  for (let i = 1; i <= n; i += BATCH) { const j = Math.min(n, i + BATCH - 1); steps.push(i === j ? `Module ${i}: activities, rubrics, and material suggestions` : `Modules ${i} to ${j}: activities, rubrics, and material suggestions`); }
   return steps;
 }
 function showProgress(doneCount, status, failed) {
@@ -1086,8 +1088,7 @@ function mapChecks(sch) {
   if (sch.short) warn('There are not enough teaching weeks between the start and end dates for every module. Check the dates and breaks in Course information.');
   if (sch.bad.length) warn(`The app could not read the dates in this break: ${sch.bad.join('; ')}. Write breaks with dates, such as "Spring break: March 15 to March 19, 2027".`);
   const last = sch.weeks.filter(w => w.module).pop(); if (last && last.due > pd(I.end)) warn(`The last module's due date (${fmtD(last.due)}) falls after the course end date.`);
-  const verify = mods.reduce((s, m) => s + m.materials.length, 0);
-  if (verify) warn(`All ${verify} learning materials are marked "verify." Open each link and confirm the source before approving the map.`);
+  if (mods.some(m => m.materials.some(x => !x.facultyItem))) warn('The learning materials are suggestions. The app cannot search the internet or library databases, so choose and confirm each material yourself before the course is built.');
   return out;
 }
 
@@ -1130,8 +1131,9 @@ function renderMap() {
     const items = (w.module === 1 ? gs : []).concat(mods[w.module - 1].activities).filter(a => +a.points > 0).map(a => `${a.title}: ${dueText(a, w.module)}`);
     return [w.w, esc(`${fmtD(w.ws)} to ${fmtD(w.we)}`), esc(`Module ${w.module}: ${c.modules[w.module - 1].title}`), esc(`${fmtD(w.open)}, ${fmtT(I.openTime || '00:00')}`), w.live ? esc(`${fmtD(w.live)}, ${fmtT(c.live.time)}`) : (I.live ? esc(I.live) : ''), items.map(esc).join('<br>')];
   }));
-  h += `<h3>11. Learning materials</h3><p class="hint">Every item is marked "verify" until you open the link and confirm the source.</p>`;
-  mods.forEach(m => { if (m.materials.length) h += table(`Module ${m.n} materials`, ['Citation', 'Link', 'Access', 'Status'], m.materials.map(x => [esc(x.citation) + ' <span class="tag verify">verify</span>', x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">Open link<span class="visually-hidden"> (opens in a new tab)</span></a>` : '[Find link]', esc(x.access), esc(x.status === 'Optional' ? 'Supplementary' : x.status)])); });
+  h += `<h3>11. Suggested learning materials</h3><div class="note"><strong>The app cannot do the research for you.</strong> It cannot search the internet or library databases, so it cannot find or check sources. Each suggestion describes what to look for. You choose the actual materials, and materials you listed in Course information are marked "Your material."</div>`;
+  h += `<p><strong>Where to look:</strong> TAMU Libraries (<a href="https://library.tamu.edu/" target="_blank" rel="noopener">library.tamu.edu<span class="visually-hidden"> (opens in a new tab)</span></a>), where you can also book a librarian for help; Consensus (<a href="https://consensus.app/" target="_blank" rel="noopener">consensus.app<span class="visually-hidden"> (opens in a new tab)</span></a>) and Scite (<a href="https://scite.ai/" target="_blank" rel="noopener">scite.ai<span class="visually-hidden"> (opens in a new tab)</span></a>), which search peer-reviewed research. Sign in with your university account where your institution provides access.</p>`;
+  mods.forEach(m => { if (m.materials.length) h += table(`Module ${m.n} suggested materials`, ['What to find', 'Type', 'Supports', 'Status', 'Time', 'Search terms'], m.materials.map(x => [esc(x.find || x.citation) + (x.facultyItem ? ' <span class="tag">Your material</span>' : ''), esc(x.type || ''), esc((x.objectives || []).join(', ')), esc(x.status === 'Optional' ? 'Supplementary' : x.status), x.minutes ? esc(x.minutes + ' min') : '', esc((x.searchTerms || []).join('; '))])); });
   const cr = mods.flatMap(m => m.create.map(x => [m.n, esc(x.type), esc(x.title), esc(x.purpose), esc(x.length)]));
   h += `<h3>12. Materials to create</h3>` + (cr.length ? table('Materials to create', ['Module', 'Type', 'Working title', 'Purpose', 'Target length'], cr) : '<p>None.</p>');
   h += `<h3>13. Estimated student workload</h3><p class="hint">The target is 10 to 12 hours of student engagement per module, counting activities, materials, and other preparation. Modules outside that range are marked "check."</p>`;
