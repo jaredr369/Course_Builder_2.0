@@ -17,14 +17,14 @@ INTAKE = {'prefix': 'MGMT', 'number': '363', 'credits': '3', 'title': 'Organizat
           'cloStatus': 'yes', 'clo': ['Explain sample idea A.', 'Apply sample idea B.'], 'plo': ['Program outcome 1'], 'vision': 'Sample vision.',
           'modules': str(N), 'start': '2027-01-19', 'end': '2027-03-26', 'breaks': 'Spring break: March 1 to March 5, 2027',
           'openDay': 'Monday', 'openTime': '00:00', 'dueDay': 'Sunday', 'dueTime': '23:59', 'postDay': 'Wednesday',
-          'format': 'Online with live sessions', 'live': 'Tuesdays, 6:00 to 7:00 p.m. CT', 'iname': 'Sample Instructor', 'iemail': 'instructor@example.edu',
+          'format': 'Online with live sessions', 'live': 'Tuesdays, 6:00 to 7:00 p.m. CT', 'liveRequired': 'yes', 'iname': 'Sample Instructor', 'iemail': 'instructor@example.edu',
           'story': 'yes', 'aiPractice': True}
 
 def core():
     mods = [{'n': i, 'title': f'Topic {i}', 'overview': 'Overview.'} for i in range(1, N + 1)]
     return {'dcos': [{'id': f'DCO{j}', 'text': f'Outcome {j}', 'clos': [1 if j < 3 else 2], 'plos': [1]} for j in range(1, 6)],
             'modules': mods, 'groups': [{'name': 'Getting Started', 'weight': 5}, {'name': 'Assignments', 'weight': 55}, {'name': 'Discussions', 'weight': 40}],
-            'majorProject': None, 'live': {'day': 'Tuesday', 'time': '18:00'}, 'notes': ['Sample note.']}
+            'majorProject': None, 'live': {'day': 'Tuesday', 'time': '18:00', 'minutes': 60}, 'notes': ['Sample note.']}
 
 def objectives():
     return {'modules': [{'n': i, 'objectives': [{'id': f'{i}.{k}', 'text': f'Analyze item {k}', 'bloom': 'Analyze', 'dcos': [f'DCO{(i + k) % 5 + 1}']} for k in (1, 2, 3)]} for i in range(1, N + 1)],
@@ -118,6 +118,7 @@ async def main():
         checks = await pg.inner_text('.checks'); print('CHECKS:\n' + checks)
         sched = await pg.inner_text('table:has(caption:text("Week-by-week schedule"))'); print('SCHEDULE:\n' + sched)
         print('matrix rows:', await pg.locator('table:has(caption:text("Alignment matrix")) tbody tr').count())
+        print('workload table:', (await pg.inner_text('table:has(caption:text("Workload by module"))')).replace('\n', ' | '))
         print('materials table:', (await pg.inner_text('table:has(caption:text("Module 1 suggested materials"))')).replace('\n', ' | '))
         print('no citations or links asked for:', 'Never name a specific article' in calls.get('lastBatch', ''))
         print('Optional shown anywhere:', 'Optional' in await pg.inner_text('#mapView'))

@@ -36,7 +36,7 @@ Required:
 7. Course start and end dates, plus any breaks.
 8. Module open day and time. Default: 12:00 a.m. CT on the first day of the module week.
 9. Typical due day and time. Default: Sunday at 11:59 p.m. CT. For discussions, also the initial post day.
-10. Delivery format (online asynchronous, online with live sessions, hybrid, or face-to-face) and the live session schedule, if any.
+10. Delivery format (online asynchronous, online with live sessions, hybrid, or face-to-face), the live session schedule, if any, and whether students are required to attend. Required session time counts toward student workload; optional sessions do not.
 11. Instructor information: name, title, email, office hours, and a short bio.
 12. For a course that has been taught before: last semester's syllabus exported from Simple Syllabus (PDF or Word). Pre-fill every intake answer the syllabus contains and ask only for what is missing. A brand-new course skips this item. If the syllabus lists course learning outcomes, the app shows them and asks the faculty member to confirm whether they are the university-approved outcomes.
 
@@ -55,18 +55,18 @@ The app generates items 4 through 16. The faculty member reviews and edits; they
 1. Catalog description (verbatim)
 2. Approved course learning outcomes (verbatim, never edited), or "None on file" when the course has none
 3. Faculty vision (verbatim)
-4. Detailed Course Outcomes: robust, measurable outcomes that follow best practices for writing course learning outcomes. Typically 5 to 8.
+4. Detailed Course Outcomes: robust, measurable outcomes that follow best practices for writing course learning outcomes. Keep them between 3 and 6; the app flags any count outside that range. University-approved outcomes are never flagged, however many there are, because faculty cannot change them.
    - When the course has university-approved outcomes: the Detailed Course Outcomes align with the approved outcomes, the program outcomes, and the vision, but are far more specific. Each one maps to at least one approved outcome, and together they cover every approved outcome.
    - When it has none: the Detailed Course Outcomes are built from the program outcomes, the catalog description, and the vision. They serve as the course's outcomes, and the app notes in the map that no university-approved outcomes were on file so reviewers know why.
 5. Module titles with a short overview for each module
 6. Module objectives: 3 to 4 measurable objectives per module, each mapped to a Detailed Course Outcome
-7. Learning activities, with type, title, short description, points, assignment group, due date, and individual or group format for each
+7. Learning activities, with type, title, short description, points, assignment group, due date, and individual or group format for each. Each module has 2 to 4 activities, or 5 when the activities are short. Time decides the number: a module with heavy reading has fewer activities. Ungraded practice counts as an activity.
 8. Alignment matrix: approved outcome (when there are any) to Detailed Course Outcome to module objective to activity, with the activity's Bloom's level and, when the course has a story, the module's story situation. Without approved outcomes, the matrix starts at the program outcome and the Detailed Course Outcome.
 9. Grading plan: assignment groups and weights that total 100%
 10. Week-by-week schedule with real dates for module openings, live sessions, and every due date
 11. Suggested learning materials for each module, marked Required or Supplementary. The app describes what to look for; the faculty member chooses the actual materials (see the materials rules below).
 12. Materials to create: one row per item with module, type (video, audio, text, slides, dataset, interactive reading, instructor-authored reading, or scenario run-through), working title, purpose, and target length
-13. Estimated student workload per module, checked against the target of 10 to 12 hours
+13. Estimated student workload per module, checked against the target of about 12 hours (see How the app drafts the map)
 14. A draft Canvas rubric for each graded activity, with criteria and four rating levels whose points total the activity's points
 15. Course story (strongly suggested, drafted by default unless the faculty member chose to leave it out): a fictional organization, one to three fictional protagonists, and for each module a setting within the organization and an obstacle tied to that module's objectives, building toward a final challenge that lines up with the major project. See Course story in the Template Spec.
 16. AI practice plan, for the modules the faculty member chose:
@@ -81,8 +81,8 @@ How the app drafts the map:
 - Each finished part is saved in the browser. If drafting stops, the faculty member can try again from where it stopped.
 - The app works out the schedule, due dates, alignment matrix, grading totals, and workload itself, so these are exact rather than written by the AI. Breaks are read from the dates in each break line.
 - The app adds the Getting Started items (Discussion | Class Introductions and Quiz | Syllabus Acknowledgement) to the Getting Started group.
-- The workload target is 10 to 12 hours of student engagement per module, counting activities, materials, and other preparation. The AI is asked to plan within that range, and the app marks any module outside it.
-- Before the map is shown, the app reminds the faculty member that materials are suggestions to choose and confirm, and checks that the weights total 100%, that every approved outcome is covered, that every Detailed Course Outcome is assessed, that each module has 3 or 4 objectives and each objective is assessed, that rubrics total their activity's points, activity variety, workload, and that the schedule fits. Each problem is listed at the top of the map.
+- The workload target is about 12 hours of student engagement per module. Everything counts toward it: reading, viewing, studying, preparation, activities, and required live session time. Optional live sessions do not count. Times are estimated for a typical student, the majority in the middle; some students will need more time and some less. The AI is asked to plan within 11 to 13 hours, and the app marks any module outside that range.
+- Before the map is shown, the app reminds the faculty member that materials are suggestions to choose and confirm, and checks that the weights total 100%, that every approved outcome is covered, that every Detailed Course Outcome is assessed, that there are 3 to 6 Detailed Course Outcomes, that each module has 3 or 4 objectives and 2 to 5 activities, that each objective is assessed, that rubrics total their activity's points, activity variety, workload, and that the schedule fits. Each problem is listed at the top of the map.
 
 Bloom's levels:
 - 100 to 200 level: mostly Remember, Understand, and Apply

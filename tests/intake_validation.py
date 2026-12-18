@@ -21,6 +21,8 @@ async def main():
         print('summary after fixing modules:', (await pg.inner_text('#errSummary')).replace('\n',' | '))
         await pg.fill('#live','Tuesdays 6 to 7 pm CT weekly'); await pg.wait_for_timeout(100)
         print('summary after live:', (await pg.inner_text('#errSummary')).replace('\n',' | '))
+        await pg.check('input[name=liveRequired][value=yes]'); await pg.wait_for_timeout(100)
+        print('summary after required question:', (await pg.inner_text('#errSummary')).replace('\n',' | '))
         await pg.click('button[type=submit]'); await pg.wait_for_timeout(150)
         print('step2:', await pg.is_visible('#step2'), 'errors', errs)
         await b.close()
