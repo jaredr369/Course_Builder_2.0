@@ -1,10 +1,14 @@
-"""Checks the Course map step with a simulated TAMU AI Chat: drafting in parts, resuming after an error,
+"""Checks the Course map step with a simulated TAMU AI Chat: streamed replies, drafting in parts, resuming after an error,
 the schedule with a spring break, the alignment matrix, and the checks.
-Run: python3 tests/course_map.py [path-to-chrome]. Needs Playwright for Python. No real key is used."""
+The simulated service drops any long request that is not streamed, the way a gateway timeout would.
+Run: python3 tests/course_map.py [path-to-chrome]. Add --no-stream to check the fallback when streaming is refused, or --cut to check a reply that stops partway. Needs Playwright for Python. No real key is used."""
 import asyncio, json, pathlib, re, sys
 from playwright.async_api import async_playwright
 APP = (pathlib.Path(__file__).resolve().parent.parent / 'index.html').as_uri()
-CHROME = sys.argv[1] if len(sys.argv) > 1 else None
+NO_STREAM = '--no-stream' in sys.argv
+CUT = '--cut' in sys.argv  # the first streamed reply stops partway, then the service recovers
+args = [a for a in sys.argv[1:] if not a.startswith('--')]
+CHROME = args[0] if args else None
 N = 5
 INTAKE = {'prefix': 'MGMT', 'number': '363', 'credits': '3', 'title': 'Organizational Behavior', 'catalog': 'Sample catalog description.',
           'cloStatus': 'yes', 'clo': ['Explain sample idea A.', 'Apply sample idea B.'], 'plo': ['Program outcome 1'], 'vision': 'Sample vision.',
@@ -14,11 +18,13 @@ INTAKE = {'prefix': 'MGMT', 'number': '363', 'credits': '3', 'title': 'Organizat
           'story': 'yes', 'aiPractice': True}
 
 def core():
-    mods = [{'n': i, 'title': f'Topic {i}', 'overview': 'Overview.', 'objectives': [
-        {'id': f'{i}.{k}', 'text': f'Analyze item {k}', 'bloom': 'Analyze', 'dcos': [f'DCO{(i + k) % 5 + 1}']} for k in (1, 2, 3)]} for i in range(1, N + 1)]
+    mods = [{'n': i, 'title': f'Topic {i}', 'overview': 'Overview.'} for i in range(1, N + 1)]
     return {'dcos': [{'id': f'DCO{j}', 'text': f'Outcome {j}', 'clos': [1 if j < 3 else 2], 'plos': [1]} for j in range(1, 6)],
             'modules': mods, 'groups': [{'name': 'Getting Started', 'weight': 5}, {'name': 'Assignments', 'weight': 55}, {'name': 'Discussions', 'weight': 40}],
-            'majorProject': None, 'live': {'day': 'Tuesday', 'time': '18:00'}, 'notes': ['Sample note.'],
+            'majorProject': None, 'live': {'day': 'Tuesday', 'time': '18:00'}, 'notes': ['Sample note.']}
+
+def objectives():
+    return {'modules': [{'n': i, 'objectives': [{'id': f'{i}.{k}', 'text': f'Analyze item {k}', 'bloom': 'Analyze', 'dcos': [f'DCO{(i + k) % 5 + 1}']} for k in (1, 2, 3)]} for i in range(1, N + 1)],
             'story': {'organization': {'name': 'Sample Co', 'description': 'A fictional firm.'}, 'protagonists': [{'name': 'Ana', 'role': 'Manager', 'description': 'New manager.'}],
                       'finalChallenge': 'Final.', 'modules': [{'n': i, 'setting': 'Office', 'obstacle': f'Obstacle {i}'} for i in range(1, N + 1)]}}
 
@@ -38,42 +44,62 @@ def mod(n):
             'practice': {'cases': [{'title': 'Case', 'bloom': 'Apply', 'summary': 's'}], 'instructions': 'Practice text.', 'backup': 'Backup text.'} if n == 1 else None}
 
 async def main():
-    calls = {'n': 0, 'fail_once': True}
+    calls = {'n': 0, 'fail_once': True, 'plain': 0, 'stream': 0, 'second': 0}
     async def handle(route):
         url = route.request.url
         if url.endswith('/models'):
             return await route.fulfill(json={'data': [{'id': 'test-model'}]})
         body = json.loads(route.request.post_data)
         prompt = body['messages'][1]['content']; calls['n'] += 1
+        if 'chat-api.tamu.ai' in url: calls['second'] += 1
+        if body.get('stream'):
+            calls['stream'] += 1
+            if NO_STREAM: return await route.fulfill(status=400, json={'detail': 'streaming not supported'})
+        else:
+            calls['plain'] += 1
+            if not NO_STREAM: return await route.abort('connectionreset')  # a long request that is not streamed times out
         if 'Plan these modules now' in prompt:
-            if calls['fail_once'] and '"n":3' in prompt.replace(' ', ''):
+            if calls['fail_once'] and 'Planthesemodulesnow:[{"n":3' in prompt.replace(' ', '').replace('\n', ''):
                 calls['fail_once'] = False
                 return await route.fulfill(status=429, body='{}')
             ns = [int(x) for x in re.findall(r'"n":(\d+),"title"', prompt.split('Plan these modules now:')[1].replace(' ', ''))]
             out = {'modules': [mod(n) for n in ns]}
+        elif 'Write the module objectives' in prompt:
+            out = objectives()
         else:
             out = core()
-        await route.fulfill(json={'choices': [{'message': {'content': json.dumps(out)}, 'finish_reason': 'stop'}]})
+        txt = json.dumps(out)
+        if body.get('stream'):
+            parts = [txt[i:i + 400] for i in range(0, len(txt), 400)]
+            sse = ''.join('data: ' + json.dumps({'choices': [{'delta': {'content': x}, 'finish_reason': None}]}) + '\n\n' for x in parts)
+            if CUT and calls['stream'] == 1:
+                return await route.fulfill(status=200, headers={'content-type': 'text/event-stream'}, body=sse[: len(sse) // 2])
+            sse += 'data: ' + json.dumps({'choices': [{'delta': {}, 'finish_reason': 'stop'}]}) + '\n\ndata: [DONE]\n\n'
+            return await route.fulfill(status=200, headers={'content-type': 'text/event-stream'}, body=sse)
+        await route.fulfill(json={'choices': [{'message': {'content': txt}, 'finish_reason': 'stop'}]})
     async with async_playwright() as p:
         b = await p.chromium.launch(**({'executable_path': CHROME} if CHROME else {}), args=['--no-sandbox'])
         pg = await b.new_page(viewport={'width': 1100, 'height': 900}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.route(re.compile(r'https://chat(-api)?\.tamu\.ai/.*'), handle)
         proj = {'version': 1, 'stage': 2, 'intake': INTAKE, 'prefilled': [], 'map': None, 'banner': None}
-        await pg.add_init_script(f"if(!sessionStorage.getItem('seeded')){{sessionStorage.setItem('seeded','1');localStorage.setItem('tcb.welcomed','1');localStorage.setItem('tcb.key','sk-test');localStorage.setItem('tcb.ai',JSON.stringify({{model:'test-model'}}));localStorage.setItem('tcb.project.v1',{json.dumps(json.dumps(proj))});}}")
+        await pg.add_init_script(f"if(!sessionStorage.getItem('seeded')){{sessionStorage.setItem('seeded','1');localStorage.setItem('tcb.welcomed','1');localStorage.setItem('tcb.key','sk-test');localStorage.setItem('tcb.ai',JSON.stringify({{model:'test-model',working:'https://chat.tamu.ai/api'}}));localStorage.setItem('tcb.project.v1',{json.dumps(json.dumps(proj))});}}")
         await pg.goto(APP); await pg.wait_for_timeout(200)
         await pg.click('nav.steps button[data-step="2"]')
         await pg.click('#btnDraft'); await pg.wait_for_selector('#btnResume:not(.hidden)', timeout=10000)
+        if CUT:
+            print('after cut-off:', await pg.inner_text('#progStatus'))
+            await pg.click('#btnResume'); await pg.wait_for_selector('#btnResume:not(.hidden)', timeout=10000)
         print('after error:', await pg.inner_text('#progStatus'))
         print('saved modules before resume:', await pg.evaluate("JSON.parse(localStorage.getItem('tcb.project.v1')).map.modules.filter(Boolean).length"))
         await pg.click('#btnResume'); await pg.wait_for_selector('#mapView.map', timeout=10000)
-        print('calls:', calls['n'])
+        print('calls:', calls['n'], '| streamed:', calls['stream'], '| not streamed:', calls['plain'], '| sent to second address:', calls['second'])
         checks = await pg.inner_text('.checks'); print('CHECKS:\n' + checks)
         sched = await pg.inner_text('table:has(caption:text("Week-by-week schedule"))'); print('SCHEDULE:\n' + sched)
         print('matrix rows:', await pg.locator('table:has(caption:text("Alignment matrix")) tbody tr').count())
         print('Optional shown anywhere:', 'Optional' in await pg.inner_text('#mapView'))
         print('CLO verbatim:', 'Explain sample idea A.' in await pg.inner_text('#mapView'))
-        await pg.reload(); await pg.wait_for_selector('nav.steps button[data-step="2"]:not([disabled])'); await pg.click('nav.steps button[data-step="2"]'); await pg.wait_for_selector('#mapView.map', timeout=5000)
+        await pg.reload(); await pg.wait_for_selector('nav.steps button[data-step="2"]:not([disabled])', timeout=20000); await pg.click('nav.steps button[data-step="2"]'); await pg.wait_for_selector('#mapView.map', timeout=20000)
         print('map shown after reload:', await pg.is_visible('#mapView'))
         print('page errors:', errs)
         await b.close()

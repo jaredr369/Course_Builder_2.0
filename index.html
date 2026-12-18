@@ -298,6 +298,7 @@ ol.tight{padding-left:22px;margin:4px 0}ol.tight li{margin:2px 0}
     <h3>Drafting your course map</h3>
     <ol id="progList" class="tight"></ol>
     <p id="progStatus" class="status" aria-live="polite"></p>
+    <p id="progLive" class="hint"></p>
     <div class="row"><button type="button" id="btnResume" class="hidden">Try again from where it stopped</button></div>
   </div>
   <div id="mapView" class="hidden"></div>
@@ -396,7 +397,8 @@ const saveAI = () => safe(() => localStorage.setItem(SCONF, JSON.stringify(AI)))
 // Calls TAMU AI Chat. Tries each known address until one answers, and remembers the one that works.
 async function tamuFetch(path, key, opts = {}, base = AI.base) {
   const custom = (base || '').trim().replace(/\/+$/, '');
-  const bases = custom ? [custom] : (AI.working ? [AI.working, ...API_BASES.filter(b => b !== AI.working)] : API_BASES);
+  const bases = custom ? [custom] : (AI.working ? (opts.onlyWorking ? [AI.working] : [AI.working, ...API_BASES.filter(b => b !== AI.working)]) : API_BASES);
+  delete opts.onlyWorking;
   let lastErr;
   for (const b of bases) {
     let r;
@@ -418,15 +420,55 @@ async function tamuFetch(path, key, opts = {}, base = AI.base) {
 }
 let KEY = safe(() => localStorage.getItem(SKEY), null) || safe(() => sessionStorage.getItem(SKEY), null) || '';
 
-async function llm(messages, { json = false, max = 4000 } = {}) {
+const CUT_OFF = 'TAMU AI Chat stopped responding before the reply was finished. This can happen when the service is busy. Select Try again. If it keeps happening, try again later or choose a different model in TAMU AI Chat settings.';
+// Reads a streamed reply piece by piece, so the connection never sits idle while a long reply is written.
+async function llmStream(body, onProgress) {
+  const base = (AI.base || '').trim().replace(/\/+$/, '') || AI.working;
+  const t0 = Date.now(); let r;
+  try {
+    r = await fetch(base + '/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY }, body: JSON.stringify(Object.assign({}, body, { stream: true })) });
+  } catch { throw new Error(Date.now() - t0 > 20000 ? CUT_OFF : 'The app could not reach TAMU AI Chat. Check your internet connection and try again. If you are off campus, you may need to connect to the university VPN first.'); }
+  if (r.status === 401 || r.status === 403) throw new Error('TAMU AI Chat did not accept this key. Check that you copied the whole key and that it has not been deleted, or create a new key.');
+  if (r.status === 429) throw new Error('TAMU AI Chat is limiting requests right now. Wait a minute, then try again.');
+  if (!r.ok) return null; // streaming not accepted here; the caller falls back
+  const ct = r.headers.get('content-type') || '';
+  if (!/event-stream/i.test(ct)) { // the service answered all at once instead
+    try { const d = JSON.parse(await r.text()); return { text: d.choices?.[0]?.message?.content ?? null, finish: d.choices?.[0]?.finish_reason }; } catch { return null; }
+  }
+  const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '', text = '', finish = null, done = false;
+  try {
+    while (!done) {
+      const { value, done: end } = await reader.read(); if (end) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+        if (!line.startsWith('data:')) continue;
+        const data = line.slice(5).trim();
+        if (data === '[DONE]') { done = true; break; }
+        try { const j = JSON.parse(data), ch = j.choices && j.choices[0]; if (ch) { if (ch.delta && typeof ch.delta.content === 'string') text += ch.delta.content; if (ch.finish_reason) finish = ch.finish_reason; } } catch {}
+      }
+      if (onProgress) onProgress(text.length);
+    }
+  } catch { throw new Error(CUT_OFF); }
+  if (!done && !finish) throw new Error(CUT_OFF);
+  return { text, finish };
+}
+async function llm(messages, { json = false, max = 4000, onProgress = null } = {}) {
   if (!KEY || !AI.model) { openSettings('To use this feature, connect TAMU AI Chat first: paste your key, check it, and choose a model.'); throw new Error('TAMU AI Chat is not connected yet'); }
-  const d = await tamuFetch('/chat/completions', KEY, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: AI.model, messages, max_tokens: max, temperature: 0.3, stream: false })
-  });
-  const c = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
-  if (json && d.choices && d.choices[0] && d.choices[0].finish_reason === 'length') throw new Error('The reply from TAMU AI Chat was cut off because it was too long. Select Try again. If it keeps happening, choose a different model in TAMU AI Chat settings.');
-  if (c == null) throw new Error('TAMU AI Chat sent back an empty reply. Try again, or choose a different model in TAMU AI Chat settings.');
+  const body = { model: AI.model, messages, max_tokens: max, temperature: 0.3 };
+  let c, finish, res = null;
+  if (onProgress && (AI.base || AI.working)) res = await llmStream(body, onProgress);
+  if (res) { c = res.text; finish = res.finish; }
+  else {
+    const t0 = Date.now(); let d;
+    try {
+      d = await tamuFetch('/chat/completions', KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, body, { stream: false })), onlyWorking: !!onProgress });
+    } catch (e) { if (/could not reach/.test(e.message) && Date.now() - t0 > 20000) throw new Error(CUT_OFF); throw e; }
+    c = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content; finish = d.choices && d.choices[0] && d.choices[0].finish_reason;
+  }
+  if (json && finish === 'length') throw new Error('The reply from TAMU AI Chat was cut off because it was too long. Select Try again. If it keeps happening, choose a different model in TAMU AI Chat settings.');
+  if (c == null || c === '') throw new Error('TAMU AI Chat sent back an empty reply. Try again, or choose a different model in TAMU AI Chat settings.');
   const text = (Array.isArray(c) ? c.map(x => x.text || '').join('') : String(c)).trim();
   if (!json) return text;
   const m = text.match(/\{[\s\S]*\}/);
@@ -745,13 +787,13 @@ function courseFacts() {
   };
 }
 // Asks for JSON and retries once if the reply cannot be read.
-async function llmJSON(user, max) {
+async function llmJSON(user, max, onProgress) {
   const msgs = [{ role: 'system', content: SYS }, { role: 'user', content: user }];
-  try { return await llm(msgs, { json: true, max }); }
+  try { return await llm(msgs, { json: true, max, onProgress }); }
   catch (e) {
     if (!(e instanceof SyntaxError)) throw e;
     msgs.push({ role: 'user', content: 'Your last reply could not be read as JSON. Send the complete answer again as one valid JSON object, with nothing before or after it.' });
-    try { return await llm(msgs, { json: true, max }); }
+    try { return await llm(msgs, { json: true, max, onProgress }); }
     catch (e2) { throw e2 instanceof SyntaxError ? new Error('TAMU AI Chat sent back a reply the app could not read, twice. Select Try again. If it keeps happening, choose a different model in TAMU AI Chat settings.') : e2; }
   }
 }
@@ -768,10 +810,9 @@ ${bloomGuide(I.number)}
 Return JSON with exactly these keys:
 {
  "dcos": [{"id": "DCO1", "text": "...", "clos": [1], "plos": [1]}],
- "modules": [{"n": 1, "title": "...", "overview": "...", "objectives": [{"id": "1.1", "text": "...", "bloom": "Apply", "dcos": ["DCO1"]}]}],
+ "modules": [{"n": 1, "title": "...", "overview": "..."}],
  "groups": [{"name": "Getting Started", "weight": 5}],
  "majorProject": {"title": "...", "description": "...", "milestones": [{"module": 3, "deliverable": "..."}]},
- "story": ${I.story === 'no' ? 'null' : '{"organization": {"name": "...", "description": "..."}, "protagonists": [{"name": "...", "role": "...", "description": "..."}], "finalChallenge": "...", "modules": [{"n": 1, "setting": "...", "obstacle": "..."}]}'},
  "live": {"day": "Tuesday", "time": "18:00"},
  "notes": ["..."]
 }
@@ -782,12 +823,33 @@ Rules:
     : ' The course has no university-approved outcomes, so build the DCOs from the program outcomes, the catalog description, and the vision, and set "clos" to [].'}
   "plos" lists the 1-based numbers of the program outcomes each DCO supports.
 - Make exactly ${f.modules} modules, in a logical order. Each overview is 2 to 3 sentences.
-- Each module has 3 or 4 measurable objectives. Each objective maps to at least one DCO, and every DCO is addressed by objectives in more than one module. Start each objective with an observable verb. Never use "understand," "know," or "learn" as the verb. "bloom" is one of Remember, Understand, Apply, Analyze, Evaluate, Create.
+- Do not write module objectives or a course story yet. They are drafted in the next step.
 - "groups" are weighted assignment groups that total exactly 100. Include "Getting Started" at 5; the app adds a Class Introductions discussion and a Syllabus Acknowledgement quiz to it. Use names such as Discussions, Assignments, Group Assignments, Quizzes, or a group for the major project. Only include groups the course will use.
 - "majorProject" is a project built in stages across several modules, or null if a major project does not fit the course.
-${I.story === 'no' ? '- The faculty member chose to leave out a course story, so set "story" to null.' : `- "story": a fictional organization and one to three fictional protagonists who are believable and varied, with no stereotypes. For every module, give a setting within the organization and an obstacle tied to that module's objectives. The obstacles build toward a final challenge that lines up with the major project. The story frames the work; it never changes what students must do.${I.storyPrefs ? ' The faculty member asked for this: ' + I.storyPrefs : ''}`}
 - "live": the day and 24-hour start time of the weekly live session, read from liveSchedule. Use null if there is no weekly live session or it is unclear.
 - "notes": up to 4 short sentences telling the faculty member about choices they should check.`;
+}
+function objectivesPrompt() {
+  const I = P.intake, c = P.map.core;
+  return `Write the module objectives${I.story === 'no' ? '' : ' and the course story'} for this course map.
+
+COURSE: ${courseFacts().course} (${I.credits} credit hours, ${I.format})
+${bloomGuide(I.number)}
+FACULTY VISION: ${I.vision}
+DETAILED COURSE OUTCOMES: ${JSON.stringify(c.dcos.map(d => ({ id: d.id, text: d.text })))}
+MAJOR PROJECT: ${JSON.stringify(c.majorProject)}
+MODULES: ${JSON.stringify(c.modules.map(m => ({ n: m.n, title: m.title, overview: m.overview })))}
+
+Return JSON with exactly these keys:
+{
+ "modules": [{"n": 1, "objectives": [{"id": "1.1", "text": "...", "bloom": "Apply", "dcos": ["DCO1"]}]}],
+ "story": ${I.story === 'no' ? 'null' : '{"organization": {"name": "...", "description": "..."}, "protagonists": [{"name": "...", "role": "...", "description": "..."}], "finalChallenge": "...", "modules": [{"n": 1, "setting": "...", "obstacle": "..."}]}'}
+}
+
+Rules:
+- Give objectives for every module listed, using the same module numbers.
+- Each module has 3 or 4 measurable objectives. Each objective maps to at least one DCO, and every DCO is addressed by objectives in more than one module. Start each objective with an observable verb. Never use "understand," "know," or "learn" as the verb. "bloom" is one of Remember, Understand, Apply, Analyze, Evaluate, Create.
+${I.story === 'no' ? '- The faculty member chose to leave out a course story, so set "story" to null.' : `- "story": a fictional organization and one to three fictional protagonists who are believable and varied, with no stereotypes. For every module, give a setting within the organization and an obstacle tied to that module's objectives. The obstacles build toward a final challenge that lines up with the major project. The story frames the work; it never changes what students must do.${I.storyPrefs ? ' The faculty member asked for this: ' + I.storyPrefs : ''}`}`;
 }
 
 function batchPrompt(mods) {
@@ -897,14 +959,14 @@ function moduleMinutes(m) {
 
 /* drafting */
 function mapSteps() {
-  const n = +P.intake.modules, steps = ['Outcomes, modules, objectives, grading groups' + (P.intake.story === 'no' ? '' : ', and course story')];
+  const n = +P.intake.modules, steps = ['Outcomes, module titles, and grading groups', 'Module objectives' + (P.intake.story === 'no' ? '' : ' and course story')];
   for (let i = 1; i <= n; i += BATCH) { const j = Math.min(n, i + BATCH - 1); steps.push(i === j ? `Module ${i}: activities, rubrics, and materials` : `Modules ${i} to ${j}: activities, rubrics, and materials`); }
   return steps;
 }
 function showProgress(doneCount, status, failed) {
   $('mapStart').classList.add('hidden'); $('mapView').classList.add('hidden'); $('mapProgress').classList.remove('hidden');
   $('progList').innerHTML = mapSteps().map((s, i) => `<li class="${i < doneCount ? 'done' : ''}">${esc(s)}${i < doneCount ? ' <span class="visually-hidden">(done)</span>' : ''}</li>`).join('');
-  $('progStatus').textContent = status; $('btnResume').classList.toggle('hidden', !failed);
+  $('progStatus').textContent = status; $('btnResume').classList.toggle('hidden', !failed); $('progLive').textContent = '';
 }
 let drafting = false;
 async function draftMap(fresh) {
@@ -913,19 +975,31 @@ async function draftMap(fresh) {
   if (fresh || !P.map || P.map.intakeStamp !== JSON.stringify(P.intake)) P.map = { status: 'drafting', intakeStamp: JSON.stringify(P.intake), core: null, modules: [], model: AI.model, started: new Date().toISOString() };
   drafting = true;
   const n = +P.intake.modules, total = mapSteps().length;
+  const live = chars => { $('progLive').textContent = `Receiving the draft: ${chars.toLocaleString()} characters so far.`; };
   try {
     if (!P.map.core) {
-      showProgress(0, 'Drafting outcomes, modules, and objectives. This part takes a minute or two.');
-      const c = await llmJSON(corePrompt(), 12000);
+      showProgress(0, 'Drafting the Detailed Course Outcomes, module titles, and grading groups. This part takes a minute or two.');
+      const c = await llmJSON(corePrompt(), 8000, live);
       if (!Array.isArray(c.dcos) || !Array.isArray(c.modules) || c.modules.length !== n) throw new Error(`The draft came back with ${c.modules?.length ?? 0} modules instead of ${n}. Select Try again.`);
-      c.modules.forEach((m, i) => { m.n = i + 1; (m.objectives || []).forEach((o, k) => { o.id = o.id || `${m.n}.${k + 1}`; }); });
-      P.map.core = c; persist(); flush();
+      c.modules.forEach((m, i) => { m.n = i + 1; m.objectives = []; });
+      c.story = null; P.map.core = c; persist(); flush();
     }
-    for (let i = 1, step = 1; i <= n; i += BATCH, step++) {
+    if (!P.map.core.objDone) {
+      showProgress(1, `Drafting the module objectives${P.intake.story === 'no' ? '' : ' and the course story'}. This part takes a minute or two.`);
+      const r = await llmJSON(objectivesPrompt(), 12000, live);
+      P.map.core.modules.forEach(m => {
+        const got = (r.modules || []).find(x => +x.n === m.n);
+        if (!got || !Array.isArray(got.objectives) || !got.objectives.length) throw new Error(`The objectives for module ${m.n} were missing. Select Try again.`);
+        m.objectives = got.objectives.map((o, k) => Object.assign(o, { id: o.id || `${m.n}.${k + 1}` }));
+      });
+      P.map.core.story = P.intake.story === 'no' ? null : (r.story || null);
+      P.map.core.objDone = true; persist(); flush();
+    }
+    for (let i = 1, step = 2; i <= n; i += BATCH, step++) {
       const mods = P.map.core.modules.slice(i - 1, Math.min(n, i + BATCH - 1));
       if (mods.every(m => P.map.modules[m.n - 1])) continue;
       showProgress(step, `Drafting ${mapSteps()[step].toLowerCase()}. Each part takes a minute or two.`);
-      const r = await llmJSON(batchPrompt(mods), 14000);
+      const r = await llmJSON(batchPrompt(mods), 14000, live);
       mods.forEach(m => {
         const got = (r.modules || []).find(x => +x.n === m.n);
         if (!got) throw new Error(`The draft for module ${m.n} was missing. Select Try again.`);
@@ -937,7 +1011,7 @@ async function draftMap(fresh) {
     P.map.status = 'draft'; P.map.drafted = new Date().toISOString(); P.map.version = (P.map.version || 0) + 1;
     persist(); flush(); showProgress(total, 'The draft is ready.'); renderMap();
   } catch (e) {
-    const done = (P.map.core ? 1 : 0) + Math.ceil(P.map.modules.filter(Boolean).length / BATCH);
+    const done = (P.map.core ? 1 : 0) + (P.map.core && P.map.core.objDone ? 1 : 0) + Math.ceil(P.map.modules.filter(Boolean).length / BATCH);
     showProgress(done, 'Drafting stopped. ' + e.message + ' The parts already drafted are saved.', true);
   } finally { drafting = false; }
 }
@@ -1069,7 +1143,7 @@ function showStage2() {
   const M = P.map;
   if (M && M.status === 'draft' && M.core && M.modules.filter(Boolean).length === +P.intake.modules) { renderMap(); return; }
   $('mapView').classList.add('hidden');
-  if (M && M.core && !drafting) { showProgress((M.core ? 1 : 0) + Math.ceil(M.modules.filter(Boolean).length / BATCH), 'Drafting stopped before it finished. The parts already drafted are saved.', true); return; }
+  if (M && M.core && !drafting) { showProgress(1 + (M.core.objDone ? 1 : 0) + Math.ceil(M.modules.filter(Boolean).length / BATCH), 'Drafting stopped before it finished. The parts already drafted are saved.', true); return; }
   if (!drafting) { $('mapStart').classList.remove('hidden'); $('mapProgress').classList.add('hidden'); }
 }
 
