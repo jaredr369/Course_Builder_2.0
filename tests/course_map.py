@@ -22,7 +22,7 @@ INTAKE = {'prefix': 'MGMT', 'number': '363', 'credits': '3', 'title': 'Organizat
 
 def core():
     mods = [{'n': i, 'title': f'Topic {i}', 'overview': 'Overview.'} for i in range(1, N + 1)]
-    return {'dcos': [{'id': f'DCO{j}', 'text': f'Outcome {j}', 'clos': [1 if j < 3 else 2], 'plos': [1]} for j in range(1, 6)],
+    return {'dcos': [{'id': f'DCO{j}', 'text': f'Outcome {j}', 'clos': [1 if j < 3 else 2], 'plos': [1]} for j in range(1, 9)],  # 8: the app must ask for 3 to 6
             'modules': mods, 'groups': [{'name': 'Getting Started', 'weight': 5}, {'name': 'Assignments', 'weight': 55}, {'name': 'Discussions', 'weight': 40}],
             'majorProject': None, 'live': {'day': 'Tuesday', 'time': '18:00', 'minutes': 60}, 'notes': ['Sample note.']}
 
@@ -68,7 +68,16 @@ async def main():
         else:
             calls['plain'] += 1
             if not NO_STREAM: return await route.abort('connectionreset')  # a long request that is not streamed times out
-        if 'Plan these modules now' in prompt:
+        if 'Revise them to between 3 and 6' in prompt:
+            calls['fixDco'] = calls.get('fixDco', 0) + 1
+            out = {'dcos': [{'id': f'DCO{j}', 'text': f'Outcome {j}', 'clos': [1 if j < 3 else 2], 'plos': [1]} for j in range(1, 6)]}
+        elif 'That draft has these problems' in prompt:
+            calls['fixMod'] = calls.get('fixMod', []) + [int(re.search(r'YOUR EARLIER DRAFT OF MODULE (\d+)', prompt).group(1))]
+            n = calls['fixMod'][-1]; fixed = mod(n); fixed['otherMinutes'] = 180
+            if 'same set of activity types' in prompt:  # answer a variety request with a different mix
+                fixed['activities'][1]['type'] = 'Quiz'; fixed['activities'][1]['rubric'] = []
+            out = {'modules': [fixed]}
+        elif 'Plan these modules now' in prompt:
             calls['lastBatch'] = prompt
             if calls['fail_once'] and 'Planthesemodulesnow:[{"n":3' in prompt.replace(' ', '').replace('\n', ''):
                 calls['fail_once'] = False
@@ -113,6 +122,7 @@ async def main():
             await pg.click('#btnResume'); await pg.wait_for_selector('#btnResume:not(.hidden)', timeout=10000)
             print('after too-long reply:', await pg.inner_text('#progStatus'))
         await pg.click('#btnResume'); await pg.wait_for_selector('#mapView.map', timeout=10000)
+        print('outcome fix requests:', calls.get('fixDco', 0), '| module fix requests:', calls.get('fixMod', []))
         print('too-long replies:', calls.get('long', 0), '| status line:', await pg.inner_text('#mapView .row .status'))
         print('calls:', calls['n'], '| streamed:', calls['stream'], '| not streamed:', calls['plain'], '| sent to second address:', calls['second'])
         checks = await pg.inner_text('.checks'); print('CHECKS:\n' + checks)

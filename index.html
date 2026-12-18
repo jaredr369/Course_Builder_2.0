@@ -83,6 +83,8 @@ ol.tight{padding-left:22px;margin:4px 0}ol.tight li{margin:2px 0}
 #progList li.done::marker{content:"\2713  ";color:var(--ok)}
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .map .w{color:var(--bad);font-weight:600}
+.field.has-err{background:#fbeeee;border-left:4px solid var(--m);padding:8px 12px;border-radius:4px;margin:8px 0}
+.fieldErr{color:var(--bad);font-weight:700;margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -198,6 +200,10 @@ ol.tight{padding-left:22px;margin:4px 0}ol.tight li{margin:2px 0}
       <div><label for="dueDay">Work is usually due on</label><select id="dueDay" name="dueDay"></select></div>
       <div><label for="dueTime">Due time (CT)</label><input id="dueTime" name="dueTime" type="time" value="23:59"></div>
       <div><label for="postDay">Discussion initial posts due on</label><select id="postDay" name="postDay"></select></div>
+    </div>
+    <div id="finalDueBox" class="note hidden" tabindex="-1">
+      <p id="finalDueMsg"></p>
+      <label><input type="checkbox" id="finalOnEnd" name="finalOnEnd"> Move the last module's due date to the course end date</label>
     </div>
   </fieldset>
 
@@ -599,6 +605,51 @@ document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
 
 /* ---------- form binding ---------- */
 const form = $('intake');
+/* ---------- field highlighting ---------- */
+// Each question that can have a problem is grouped into one block, so the whole question can be highlighted.
+const FIELD = {};
+(function groupFields() {
+  const wrap = (id, first, last) => {
+    if (!first || !last) return;
+    const d = document.createElement('div'); first.before(d);
+    let n = first; while (n) { const next = n.nextElementSibling; d.append(n); if (n === last) break; n = next; }
+    FIELD[id] = d;
+  };
+  const use = (id, el) => { if (el) FIELD[id] = el; };
+  ['prefix', 'number', 'credits', 'title', 'modules', 'start', 'end', 'iname', 'iemail'].forEach(id => use(id, $(id).parentElement));
+  ['catalog', 'vision', 'format'].forEach(id => wrap(id, form.querySelector(`label[for="${id}"]`), $(id)));
+  wrap('cloQ', $('cloQ'), $('cloQ').nextElementSibling);
+  use('cloList', $('cloBox'));
+  wrap('ploList', $('ploList').previousElementSibling, $('ploList').nextElementSibling);
+  wrap('live', $('liveLabel'), $('live'));
+  wrap('liveReq', $('liveReqQ'), $('liveReq'));
+  use('finalDueBox', $('finalDueBox'));
+  use('tTitle', $('taslBox'));
+  wrap('banner', form.querySelector('label[for="banner"]'), $('bannerInfo'));
+  Object.entries(FIELD).forEach(([id, el]) => {
+    el.classList.add('field');
+    const m = document.createElement('p'); m.className = 'fieldErr hidden'; m.id = 'fix-' + id; el.append(m);
+    const ctl = $(id) && /INPUT|SELECT|TEXTAREA/.test($(id).tagName) ? $(id) : el.querySelector('input,select,textarea');
+    if (ctl) ctl.setAttribute('aria-describedby', ((ctl.getAttribute('aria-describedby') || '') + ' fix-' + id).trim());
+  });
+})();
+// Highlights each question with a problem and shows the message under it; clears questions that are fixed.
+function markFields(errs) {
+  const by = {}; errs.forEach(([id, m]) => (by[id] = by[id] || []).push(m));
+  Object.entries(FIELD).forEach(([id, el]) => {
+    const msgs = by[id], m = $('fix-' + id);
+    el.classList.toggle('has-err', !!msgs);
+    m.classList.toggle('hidden', !msgs); m.textContent = msgs ? 'Fix: ' + msgs.join(' ') : '';
+    if (id === 'modules') $('modulesNote').classList.toggle('hidden', !!msgs); // the Fix message replaces the module note, so it is not said twice
+  });
+}
+function goToField(id) {
+  const el = FIELD[id] || $(id); if (!el) return;
+  el.scrollIntoView({ block: 'center' });
+  const ctl = $(id) && /INPUT|SELECT|TEXTAREA/.test($(id).tagName) ? $(id) : el.querySelector('input:not([type=hidden]),select,textarea,button');
+  (ctl || el).focus({ preventScroll: true });
+}
+$('errSummary').addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a) return; e.preventDefault(); goToField(a.getAttribute('href').slice(1)); });
 ['openDay', 'dueDay', 'postDay'].forEach(id => DAYS.forEach(d => { const o = document.createElement('option'); o.textContent = d; $(id).append(o); }));
 function fill() {
   const I = P.intake;
@@ -627,6 +678,9 @@ function sync() {
   $('cloNone').classList.toggle('hidden', I.cloStatus !== 'no');
   if (I.cloStatus === 'yes' && !I.clo.length) { I.clo.push(''); renderList('cloList', I.clo, 'Approved outcome'); }
   $('liveBox').classList.toggle('hidden', !/live|Hybrid|Face/.test(I.format || ''));
+  const fc = finalDueConflict();
+  $('finalDueBox').classList.toggle('hidden', !fc);
+  if (fc) $('finalDueMsg').textContent = `With these dates, the last module's work would be due ${fmtD(fc.due)}, after the course ends on ${fmtD(fc.end)}. Move the last due date to the end date, or change the end date, the due day, or the number of modules.`;
   $('storyBox').classList.toggle('hidden', I.story === 'no');
   $('bannerRights').classList.toggle('hidden', !P.banner);
   $('taslBox').classList.toggle('hidden', !!I.bannerOwn);
@@ -634,6 +688,13 @@ function sync() {
 }
 function weeksBetween(a, b) { return Math.floor((new Date(b) - new Date(a)) / 864e5 / 7) + 1; }
 function breakWeeks() { return (P.intake.breaks || '').split('\n').filter(s => s.trim()).length; }
+// The last module's usual due date can land after the course ends (for example, a Sunday due date when the course ends on a Friday).
+function finalDueConflict() {
+  const I = P.intake, mod = String(I.modules || '').trim();
+  if (!I.start || !I.end || !/^\d+$/.test(mod) || +mod < 1 || +mod > 20 || pd(I.end) <= pd(I.start)) return null;
+  const sch = buildSchedule(true), last = sch.weeks.filter(w => w.module).pop();
+  return last && !sch.short && last.due > pd(I.end) ? { due: last.due, end: pd(I.end) } : null;
+}
 function scheduleNote() {
   const I = P.intake, mod = String(I.modules || '').trim(), note = $('modulesNote');
   let msg = 'Enter a whole number from 1 to 20.', warn = false;
@@ -666,6 +727,7 @@ function validate() {
     if (new Date(I.end) <= new Date(I.start)) errs.push(['end', 'The end date must come after the start date.']);
     else if (weeksBetween(I.start, I.end) - breakWeeks() < +I.modules) errs.push(['modules', 'The number of modules does not fit between the start and end dates. Check the dates, the breaks, or the number of modules.']);
   }
+  if (finalDueConflict() && !I.finalOnEnd) errs.push(['finalDueBox', 'The last module\'s due date falls after the course end date. Choose to move it to the end date, or change the dates or the number of modules.']);
   need('format', 'Choose the delivery format.');
   if (/live|Hybrid/.test(I.format || '') && !String(I.live || '').trim()) errs.push(['live', 'Enter the live session schedule. Courses with live sessions or hybrid meetings need it so the app can build the course schedule.']); if (!$('liveBox').classList.contains('hidden') && String(I.live || '').trim() && !I.liveRequired) errs.push(['liveReq', 'Say whether students are required to attend the live sessions. Required session time counts toward the workload.']);
   need('iname', 'Enter the instructor name.'); need('iemail', 'Enter the instructor email.');
@@ -680,6 +742,7 @@ function validate() {
 let summaryShown = false;
 function showSummary(errs, focus) {
   const box = $('errSummary');
+  markFields(errs);
   if (!errs.length) {
     box.classList.toggle('hidden', !summaryShown);
     if (summaryShown) box.innerHTML = '<strong>All required items are complete.</strong> Select Continue to the course map when you are ready.';
@@ -939,7 +1002,7 @@ function parseBreaks() {
   });
   return { breaks: out, bad };
 }
-function buildSchedule() {
+function buildSchedule(raw) {
   const I = P.intake, n = +I.modules, start = pd(I.start), end = pd(I.end), oi = DAYS.indexOf(I.openDay || 'Monday');
   const off = day => { const k = (DAYS.indexOf(day) - oi + 7) % 7; return k === 0 ? 7 : k; };
   const anchor = addD(start, -((dIdx(start) - oi + 7) % 7));
@@ -958,6 +1021,8 @@ function buildSchedule() {
     wk.post = addD(wk.ws, off(I.postDay || 'Wednesday'));
     if (live && live.day && DAYS.includes(live.day)) wk.live = addD(wk.ws, (DAYS.indexOf(live.day) - oi + 7) % 7);
   });
+  const last = weeks.filter(w => w.module).pop();
+  if (!raw && I.finalOnEnd && last && last.due > end) { last.due = end; if (last.post > end) last.post = end; last.movedToEnd = true; }
   return { weeks, bad, short: m < n };
 }
 
@@ -991,6 +1056,65 @@ function stepsDone(M) {
   for (let i = 1; i <= +P.intake.modules; i += BATCH) { let ok = true; for (let k = i; k < i + BATCH && k <= +P.intake.modules; k++) if (!M.modules[k - 1]) ok = false; if (ok) d++; else break; }
   return d;
 }
+// Problems the app can ask TAMU AI Chat to fix in one module.
+function moduleIssues(m) {
+  const out = [], cm = P.map.core.modules[m.n - 1], t = moduleMinutes(m);
+  if (t < WORK_MIN || t > WORK_MAX) out.push(`The module totals ${(t / 60).toFixed(1)} hours of student time${liveMin() ? `, including the ${liveMin()}-minute required live session` : ''}. Bring the total to between 11 and 13 hours by adjusting activities, reading, viewing, or preparation.`);
+  const k = (m.activities || []).length;
+  if (k < 2 || k > 5) out.push(`The module has ${k} learning activities. Use 2 to 4, or 5 only when the activities are short.`);
+  (m.activities || []).filter(a => +a.points > 0 && a.type !== 'Quiz').forEach(a => {
+    const tot = (a.rubric || []).reduce((s, r) => s + Math.max(0, ...(r.levels || []).map(l => +l.points || 0)), 0);
+    if (tot !== +a.points) out.push(`The rubric for "${a.title}" totals ${tot} points at the top level, but the activity is worth ${a.points} points. Make them match.`);
+  });
+  (cm.objectives || []).filter(o => !(m.activities || []).some(a => (a.objectives || []).includes(o.id))).forEach(o => out.push(`Objective ${o.id} is not assessed by any activity. Assess it.`));
+  // Variety: the same set of activity types as most earlier modules
+  const sig = x => (x.activities || []).map(a => a.type).sort().join(' + ');
+  const earlier = P.map.modules.slice(0, m.n - 1).filter(Boolean), same = earlier.filter(x => sig(x) === sig(m)).map(x => x.n);
+  if (earlier.length >= 2 && same.length / earlier.length >= 0.5) out.push(`The module uses the same set of activity types (${sig(m)}) as module ${same.join(', ')}. Choose a different mix that still fits the objectives.`);
+  return out;
+}
+function fixPrompt(mods, m, issues) {
+  return batchPrompt(mods) + `
+
+YOUR EARLIER DRAFT OF MODULE ${m.n}:
+${JSON.stringify({ modules: [m] })}
+
+That draft has these problems:
+${issues.map(x => '- ' + x).join('\n')}
+
+Return the complete revised module in the same JSON format. Fix only these problems and keep everything else the same.`;
+}
+async function fixModule(mods, step, live) {
+  const m = P.map.modules[mods[0].n - 1], issues = moduleIssues(m);
+  if (!issues.length || m.fixTried) return;
+  showProgress(step, `Module ${m.n} missed ${issues.length > 1 ? 'some targets' : 'a target'}, so the app is asking TAMU AI Chat to adjust it.`);
+  m.fixTried = true;
+  try {
+    const r = await llmJSON(fixPrompt(mods, m, issues), 14000, live), got = (r.modules || []).find(x => +x.n === m.n);
+    if (got) {
+      got.n = m.n; got.activities = got.activities || []; got.materials = got.materials || []; got.create = got.create || []; got.fixTried = true;
+      if (moduleIssues(got).length < issues.length) P.map.modules[m.n - 1] = got;
+    }
+  } catch (e) { /* keep the first draft; the checks on the map will list what is left */ }
+  persist(); flush();
+}
+async function fixOutcomes(live) {
+  const c = P.map.core, n = c.dcos.length;
+  if (n >= 3 && n <= 6) return;
+  showProgress(0, `The draft had ${n} Detailed Course Outcomes, so the app is asking TAMU AI Chat to bring them to 3 to 6.`);
+  const hasClo = P.intake.cloStatus === 'yes';
+  try {
+    const r = await llmJSON(`These are the Detailed Course Outcomes drafted for ${courseFacts().course}:
+${JSON.stringify(c.dcos)}
+
+APPROVED OUTCOMES: ${JSON.stringify(courseFacts().approvedOutcomes)}
+PROGRAM OUTCOMES: ${JSON.stringify(courseFacts().programOutcomes)}
+
+There are ${n}. Revise them to between 3 and 6 by combining or trimming, keeping them robust and measurable.${hasClo ? ' Together they must still cover every approved outcome, and "clos" lists the 1-based numbers of the approved outcomes each one supports.' : ' Set "clos" to [].'} "plos" lists the 1-based numbers of the program outcomes each one supports. Number them DCO1, DCO2, and so on.
+Return JSON: {"dcos": [{"id": "DCO1", "text": "...", "clos": [1], "plos": [1]}]}`, 4000, live);
+    if (Array.isArray(r.dcos) && r.dcos.length >= 3 && r.dcos.length <= 6) { c.dcos = r.dcos; persist(); flush(); }
+  } catch (e) { /* keep the first draft; the checks list the count */ }
+}
 function saveBatch(mods, r) {
   mods.forEach(m => {
     const got = (r.modules || []).find(x => +x.n === m.n);
@@ -1015,6 +1139,7 @@ async function draftMap(fresh) {
       if (!Array.isArray(c.dcos) || !Array.isArray(c.modules) || c.modules.length !== n) throw new Error(`The draft came back with ${c.modules?.length ?? 0} modules instead of ${n}. Select Try again.`);
       c.modules.forEach((m, i) => { m.n = i + 1; m.objectives = []; });
       c.story = null; P.map.core = c; persist(); flush();
+      await fixOutcomes(live);
     }
     if (!P.map.core.objDone) {
       showProgress(1, `Drafting the module objectives${P.intake.story === 'no' ? '' : ' and the course story'}. This part takes a minute or two.`);
@@ -1031,7 +1156,7 @@ async function draftMap(fresh) {
       const mods = P.map.core.modules.slice(i - 1, Math.min(n, i + BATCH - 1)).filter(m => !P.map.modules[m.n - 1]);
       if (!mods.length) continue;
       showProgress(step, `Drafting ${mapSteps()[step].toLowerCase()}. Each part takes a minute or two.`);
-      try { saveBatch(mods, await llmJSON(batchPrompt(mods), 14000, live)); }
+      try { saveBatch(mods, await llmJSON(batchPrompt(mods), 14000, live)); persist(); flush(); await fixModule(mods, step, live); }
       catch (e) {
         if (e.code !== 'length' || mods.length < 2) throw e;
         for (const g of mods.map(m => [m])) { // the reply was too long for two modules, so draft them one at a time
@@ -1100,7 +1225,6 @@ function mapChecks(sch) {
   if (sch.short) warn('There are not enough teaching weeks between the start and end dates for every module. Check the dates and breaks in Course information.');
   if (sch.bad.length) warn(`The app could not read the dates in this break: ${sch.bad.join('; ')}. Write breaks with dates, such as "Spring break: March 15 to March 19, 2027".`);
   const last = sch.weeks.filter(w => w.module).pop(); if (last && last.due > pd(I.end)) warn(`The last module's due date (${fmtD(last.due)}) falls after the course end date.`);
-  if (mods.some(m => m.materials.some(x => !x.facultyItem))) warn('The learning materials are suggestions. The app cannot search the internet or library databases, so choose and confirm each material yourself before the course is built.');
   return out;
 }
 
@@ -1117,6 +1241,8 @@ function renderMap() {
   const dueText = (a, n) => { const w = wk(n); if (!w.due) return ''; const d = `${fmtD(w.due)}, ${fmtT(I.dueTime || '23:59')}`; return a.type === 'Discussion' ? `Initial post ${fmtD(w.post)}; replies ${d}` : d; };
   let h = `<div class="row"><button type="button" class="alt" id="btnRedraft">Draft the map again</button><span class="status">Draft ${M.version || 1}, made ${esc(new Date(M.drafted || Date.now()).toLocaleString())} with ${esc(M.model || '')}.${M.tokens ? ` TAMU AI Chat reported ${M.tokens.toLocaleString()} tokens used.` : ''}</span></div>`;
   h += `<h3>Checks</h3><ul class="checks">${mapChecks(sch).map(([k, t]) => `<li class="${k}">${k === 'w' ? '<strong>Check:</strong> ' : ''}${esc(t)}</li>`).join('')}</ul>`;
+  if (sch.weeks.some(w => w.movedToEnd)) h += `<p class="hint">As you chose, the last module's work is due on the course end date.</p>`;
+  h += `<p class="hint"><strong>Reminder:</strong> the learning materials in section 11 are suggestions. The app cannot search the internet or library databases, so you choose and confirm each one before the course is built.</p>`;
   if ((c.notes || []).length) h += `<div class="note"><strong>Notes from the draft</strong>${list(c.notes)}</div>`;
   h += `<h3>1. Catalog description</h3><p>${esc(I.catalog)}</p>`;
   h += `<h3>2. Approved course learning outcomes</h3>` + (hasClo ? `<p class="hint">These are shown exactly as you entered them and are never edited.</p>${list(clos)}` : '<p>None on file. The course has no university-approved outcomes, so the Detailed Course Outcomes below serve as the course outcomes.</p>');
