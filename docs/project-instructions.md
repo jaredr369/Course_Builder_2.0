@@ -76,6 +76,8 @@ The app generates items 4 through 16. The faculty member reviews and edits; they
 
 How the app drafts the map:
 - The app drafts the map in parts so that long courses fit within TAMU AI Chat's reply limits. The first part covers the Detailed Course Outcomes, module titles and overviews, assignment groups, and major project. The second covers the module objectives and the course story. Each later part covers two modules: activities, rubrics, materials, materials to create, and AI practice. Each later part sees the activities already planned, so it can vary them.
+- If the reply for two modules is too long and is cut off, the app drafts those modules one at a time instead, without any action from the faculty member.
+- When TAMU AI Chat includes token counts with its replies, the app adds them up and shows the total while drafting and on the finished map. The app cannot show the faculty member's remaining allowance unless TAMU AI Chat reports it.
 - The app asks TAMU AI Chat to stream each reply, so text arrives while it is written and the connection does not time out on long replies. The page shows how much text has arrived. If streaming is not accepted, the app asks for the whole reply at once instead. A long request is sent only to the address that already worked, never repeated at the other address.
 - Each finished part is saved in the browser. If drafting stops, the faculty member can try again from where it stopped.
 - The app works out the schedule, due dates, alignment matrix, grading totals, and workload itself, so these are exact rather than written by the AI. Breaks are read from the dates in each break line.

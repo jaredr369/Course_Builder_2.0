@@ -433,9 +433,9 @@ async function llmStream(body, onProgress) {
   if (!r.ok) return null; // streaming not accepted here; the caller falls back
   const ct = r.headers.get('content-type') || '';
   if (!/event-stream/i.test(ct)) { // the service answered all at once instead
-    try { const d = JSON.parse(await r.text()); return { text: d.choices?.[0]?.message?.content ?? null, finish: d.choices?.[0]?.finish_reason }; } catch { return null; }
+    try { const d = JSON.parse(await r.text()); return { text: d.choices?.[0]?.message?.content ?? null, finish: d.choices?.[0]?.finish_reason, usage: d.usage || null }; } catch { return null; }
   }
-  const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '', text = '', finish = null, done = false;
+  const reader = r.body.getReader(), dec = new TextDecoder(); let buf = '', text = '', finish = null, done = false, usage = null;
   try {
     while (!done) {
       const { value, done: end } = await reader.read(); if (end) break;
@@ -446,28 +446,31 @@ async function llmStream(body, onProgress) {
         if (!line.startsWith('data:')) continue;
         const data = line.slice(5).trim();
         if (data === '[DONE]') { done = true; break; }
-        try { const j = JSON.parse(data), ch = j.choices && j.choices[0]; if (ch) { if (ch.delta && typeof ch.delta.content === 'string') text += ch.delta.content; if (ch.finish_reason) finish = ch.finish_reason; } } catch {}
+        try { const j = JSON.parse(data), ch = j.choices && j.choices[0]; if (j.usage) usage = j.usage; if (ch) { if (ch.delta && typeof ch.delta.content === 'string') text += ch.delta.content; if (ch.finish_reason) finish = ch.finish_reason; } } catch {}
       }
       if (onProgress) onProgress(text.length);
     }
   } catch { throw new Error(CUT_OFF); }
   if (!done && !finish) throw new Error(CUT_OFF);
-  return { text, finish };
+  return { text, finish, usage };
 }
+// Token counts, when TAMU AI Chat includes them with a reply.
+let usageSink = null;
+function noteUsage(u) { const t = u && (+u.total_tokens || (+u.prompt_tokens || 0) + (+u.completion_tokens || 0)); if (t && usageSink) usageSink(t); }
 async function llm(messages, { json = false, max = 4000, onProgress = null } = {}) {
   if (!KEY || !AI.model) { openSettings('To use this feature, connect TAMU AI Chat first: paste your key, check it, and choose a model.'); throw new Error('TAMU AI Chat is not connected yet'); }
   const body = { model: AI.model, messages, max_tokens: max, temperature: 0.3 };
   let c, finish, res = null;
   if (onProgress && (AI.base || AI.working)) res = await llmStream(body, onProgress);
-  if (res) { c = res.text; finish = res.finish; }
+  if (res) { c = res.text; finish = res.finish; noteUsage(res.usage); }
   else {
     const t0 = Date.now(); let d;
     try {
       d = await tamuFetch('/chat/completions', KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({}, body, { stream: false })), onlyWorking: !!onProgress });
     } catch (e) { if (/could not reach/.test(e.message) && Date.now() - t0 > 20000) throw new Error(CUT_OFF); throw e; }
-    c = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content; finish = d.choices && d.choices[0] && d.choices[0].finish_reason;
+    c = d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content; finish = d.choices && d.choices[0] && d.choices[0].finish_reason; noteUsage(d.usage);
   }
-  if (json && finish === 'length') throw new Error('The reply from TAMU AI Chat was cut off because it was too long. Select Try again. If it keeps happening, choose a different model in TAMU AI Chat settings.');
+  if (json && finish === 'length') { const e = new Error('The reply from TAMU AI Chat was cut off because it was too long. Select Try again. If it keeps happening, choose a different model in TAMU AI Chat settings.'); e.code = 'length'; throw e; }
   if (c == null || c === '') throw new Error('TAMU AI Chat sent back an empty reply. Try again, or choose a different model in TAMU AI Chat settings.');
   const text = (Array.isArray(c) ? c.map(x => x.text || '').join('') : String(c)).trim();
   if (!json) return text;
@@ -900,7 +903,7 @@ Rules for materials:
 
 Rules for AI practice: ${ai.length ? `The faculty member wants ${ai.join(' and ')}. AI practice is optional, ungraded, and never replaces an assessment. Use NotebookLM notebooks.` : 'The faculty member did not choose AI practice. Set "study" and "practice" to null.'}
 ${I.aiStudy ? '- "study": for reading-heavy modules only, {"sources": ["materials from this module the faculty member has the rights to share"], "aids": ["study aids to create in NotebookLM, such as a study guide or flashcards"], "questions": ["questions students can ask the notebook"]}. Otherwise null.' : ''}
-${I.aiPractice ? '- "practice": for modules at Apply or higher only, {"cases": [{"title": "...", "bloom": "Apply", "summary": "..."}], "instructions": "...", "backup": "..."}. Give 2 to 4 cases tied to the objectives and the story, from lower to higher Bloom\'s level. "instructions" is plain text of 300 to 500 words for NotebookLM\'s custom chat setting: match each case\'s Bloom\'s level, ask for one decision at a time, give hints instead of answers, use only the notebook\'s sources, never ask for personal information, and redirect requests to do graded work. "backup" is a plain-text prompt a student can paste into Gemini to practice the same cases without the notebook. Otherwise null.' : ''}`;
+${I.aiPractice ? '- "practice": for modules at Apply or higher only, {"cases": [{"title": "...", "bloom": "Apply", "summary": "..."}], "instructions": "...", "backup": "..."}. Give 2 to 4 cases tied to the objectives and the story, from lower to higher Bloom\'s level. "instructions" is plain text of 250 to 400 words for NotebookLM\'s custom chat setting: match each case\'s Bloom\'s level, ask for one decision at a time, give hints instead of answers, use only the notebook\'s sources, never ask for personal information, and redirect requests to do graded work. "backup" is a plain-text prompt a student can paste into Gemini to practice the same cases without the notebook. Otherwise null.' : ''}`;
 }
 
 /* dates */
@@ -966,7 +969,23 @@ function mapSteps() {
 function showProgress(doneCount, status, failed) {
   $('mapStart').classList.add('hidden'); $('mapView').classList.add('hidden'); $('mapProgress').classList.remove('hidden');
   $('progList').innerHTML = mapSteps().map((s, i) => `<li class="${i < doneCount ? 'done' : ''}">${esc(s)}${i < doneCount ? ' <span class="visually-hidden">(done)</span>' : ''}</li>`).join('');
-  $('progStatus').textContent = status; $('btnResume').classList.toggle('hidden', !failed); $('progLive').textContent = '';
+  $('progStatus').textContent = status; $('btnResume').classList.toggle('hidden', !failed);
+  $('progLive').textContent = P.map && P.map.tokens ? `TAMU AI Chat reports ${P.map.tokens.toLocaleString()} tokens used so far for this map.` : '';
+}
+// Counts finished steps for the progress list: the two core steps, then each pair of modules that is complete.
+function stepsDone(M) {
+  if (!M || !M.core) return 0;
+  let d = 1 + (M.core.objDone ? 1 : 0);
+  for (let i = 1; i <= +P.intake.modules; i += BATCH) { let ok = true; for (let k = i; k < i + BATCH && k <= +P.intake.modules; k++) if (!M.modules[k - 1]) ok = false; if (ok) d++; else break; }
+  return d;
+}
+function saveBatch(mods, r) {
+  mods.forEach(m => {
+    const got = (r.modules || []).find(x => +x.n === m.n);
+    if (!got) throw new Error(`The draft for module ${m.n} was missing. Select Try again.`);
+    got.n = m.n; got.activities = got.activities || []; got.materials = got.materials || []; got.create = got.create || [];
+    P.map.modules[m.n - 1] = got;
+  });
 }
 let drafting = false;
 async function draftMap(fresh) {
@@ -976,6 +995,7 @@ async function draftMap(fresh) {
   drafting = true;
   const n = +P.intake.modules, total = mapSteps().length;
   const live = chars => { $('progLive').textContent = `Receiving the draft: ${chars.toLocaleString()} characters so far.`; };
+  usageSink = t => { P.map.tokens = (P.map.tokens || 0) + t; };
   try {
     if (!P.map.core) {
       showProgress(0, 'Drafting the Detailed Course Outcomes, module titles, and grading groups. This part takes a minute or two.');
@@ -996,24 +1016,26 @@ async function draftMap(fresh) {
       P.map.core.objDone = true; persist(); flush();
     }
     for (let i = 1, step = 2; i <= n; i += BATCH, step++) {
-      const mods = P.map.core.modules.slice(i - 1, Math.min(n, i + BATCH - 1));
-      if (mods.every(m => P.map.modules[m.n - 1])) continue;
+      const mods = P.map.core.modules.slice(i - 1, Math.min(n, i + BATCH - 1)).filter(m => !P.map.modules[m.n - 1]);
+      if (!mods.length) continue;
       showProgress(step, `Drafting ${mapSteps()[step].toLowerCase()}. Each part takes a minute or two.`);
-      const r = await llmJSON(batchPrompt(mods), 14000, live);
-      mods.forEach(m => {
-        const got = (r.modules || []).find(x => +x.n === m.n);
-        if (!got) throw new Error(`The draft for module ${m.n} was missing. Select Try again.`);
-        got.n = m.n; got.activities = got.activities || []; got.materials = got.materials || []; got.create = got.create || [];
-        P.map.modules[m.n - 1] = got;
-      });
+      try { saveBatch(mods, await llmJSON(batchPrompt(mods), 14000, live)); }
+      catch (e) {
+        if (e.code !== 'length' || mods.length < 2) throw e;
+        for (const g of mods.map(m => [m])) { // the reply was too long for two modules, so draft them one at a time
+          if (P.map.modules[g[0].n - 1]) continue;
+          showProgress(step, `The reply for two modules was too long, so the app is drafting module ${g[0].n} on its own.`);
+          saveBatch(g, await llmJSON(batchPrompt(g), 14000, live));
+          persist(); flush();
+        }
+      }
       persist(); flush();
     }
     P.map.status = 'draft'; P.map.drafted = new Date().toISOString(); P.map.version = (P.map.version || 0) + 1;
     persist(); flush(); showProgress(total, 'The draft is ready.'); renderMap();
   } catch (e) {
-    const done = (P.map.core ? 1 : 0) + (P.map.core && P.map.core.objDone ? 1 : 0) + Math.ceil(P.map.modules.filter(Boolean).length / BATCH);
-    showProgress(done, 'Drafting stopped. ' + e.message + ' The parts already drafted are saved.', true);
-  } finally { drafting = false; }
+    showProgress(stepsDone(P.map), 'Drafting stopped. ' + e.message + ' The parts already drafted are saved.', true);
+  } finally { drafting = false; usageSink = null; }
 }
 $('btnDraft').onclick = () => draftMap(false);
 $('btnResume').onclick = () => draftMap(false);
@@ -1080,7 +1102,7 @@ function renderMap() {
   const hasClo = I.cloStatus === 'yes', clos = I.clo.filter(s => s.trim()), plos = I.plo.filter(s => s.trim());
   const story = c.story, gs = gettingStarted();
   const dueText = (a, n) => { const w = wk(n); if (!w.due) return ''; const d = `${fmtD(w.due)}, ${fmtT(I.dueTime || '23:59')}`; return a.type === 'Discussion' ? `Initial post ${fmtD(w.post)}; replies ${d}` : d; };
-  let h = `<div class="row"><button type="button" class="alt" id="btnRedraft">Draft the map again</button><span class="status">Draft ${M.version || 1}, made ${esc(new Date(M.drafted || Date.now()).toLocaleString())} with ${esc(M.model || '')}.</span></div>`;
+  let h = `<div class="row"><button type="button" class="alt" id="btnRedraft">Draft the map again</button><span class="status">Draft ${M.version || 1}, made ${esc(new Date(M.drafted || Date.now()).toLocaleString())} with ${esc(M.model || '')}.${M.tokens ? ` TAMU AI Chat reported ${M.tokens.toLocaleString()} tokens used.` : ''}</span></div>`;
   h += `<h3>Checks</h3><ul class="checks">${mapChecks(sch).map(([k, t]) => `<li class="${k}">${k === 'w' ? '<strong>Check:</strong> ' : ''}${esc(t)}</li>`).join('')}</ul>`;
   if ((c.notes || []).length) h += `<div class="note"><strong>Notes from the draft</strong>${list(c.notes)}</div>`;
   h += `<h3>1. Catalog description</h3><p>${esc(I.catalog)}</p>`;
@@ -1143,7 +1165,7 @@ function showStage2() {
   const M = P.map;
   if (M && M.status === 'draft' && M.core && M.modules.filter(Boolean).length === +P.intake.modules) { renderMap(); return; }
   $('mapView').classList.add('hidden');
-  if (M && M.core && !drafting) { showProgress(1 + (M.core.objDone ? 1 : 0) + Math.ceil(M.modules.filter(Boolean).length / BATCH), 'Drafting stopped before it finished. The parts already drafted are saved.', true); return; }
+  if (M && M.core && !drafting) { showProgress(stepsDone(M), 'Drafting stopped before it finished. The parts already drafted are saved.', true); return; }
   if (!drafting) { $('mapStart').classList.remove('hidden'); $('mapProgress').classList.add('hidden'); }
 }
 

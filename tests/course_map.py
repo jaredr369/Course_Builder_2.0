@@ -1,11 +1,14 @@
 """Checks the Course map step with a simulated TAMU AI Chat: streamed replies, drafting in parts, resuming after an error,
 the schedule with a spring break, the alignment matrix, and the checks.
 The simulated service drops any long request that is not streamed, the way a gateway timeout would.
-Run: python3 tests/course_map.py [path-to-chrome]. Add --no-stream to check the fallback when streaming is refused, or --cut to check a reply that stops partway. Needs Playwright for Python. No real key is used."""
-import asyncio, json, pathlib, re, sys
+Run: python3 tests/course_map.py [path-to-chrome]. Add --no-stream to check the fallback when streaming is refused, --cut to check a reply that stops partway, or --long to check that a too-long reply is split. Needs Playwright for Python. No real key is used."""
+import asyncio, functools, http.server, json, pathlib, re, sys, threading
 from playwright.async_api import async_playwright
-APP = (pathlib.Path(__file__).resolve().parent.parent / 'index.html').as_uri()
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+PORT = 8765
+APP = f'http://localhost:{PORT}/index.html'  # served like GitHub Pages; browsers do not reliably keep saves for pages opened from a file
 NO_STREAM = '--no-stream' in sys.argv
+LONG = '--long' in sys.argv  # the reply for modules 3 and 4 together is too long, so the app must split them
 CUT = '--cut' in sys.argv  # the first streamed reply stops partway, then the service recovers
 args = [a for a in sys.argv[1:] if not a.startswith('--')]
 CHROME = args[0] if args else None
@@ -43,6 +46,13 @@ def mod(n):
             'create': [], 'otherMinutes': 180 if n != 5 else 30, 'study': None,
             'practice': {'cases': [{'title': 'Case', 'bloom': 'Apply', 'summary': 's'}], 'instructions': 'Practice text.', 'backup': 'Backup text.'} if n == 1 else None}
 
+def serve():
+    h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT))
+    h.log_message = lambda *a: None
+    srv = http.server.ThreadingHTTPServer(('localhost', PORT), h)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv
+
 async def main():
     calls = {'n': 0, 'fail_once': True, 'plain': 0, 'stream': 0, 'second': 0}
     async def handle(route):
@@ -62,6 +72,11 @@ async def main():
             if calls['fail_once'] and 'Planthesemodulesnow:[{"n":3' in prompt.replace(' ', '').replace('\n', ''):
                 calls['fail_once'] = False
                 return await route.fulfill(status=429, body='{}')
+            if LONG and 'Planthesemodulesnow:[{"n":3' in prompt.replace(' ', '').replace('\n', '') and '"n":4,"title"' in prompt.split('Plan these modules now:')[1].replace(' ', ''):
+                calls['long'] = calls.get('long', 0) + 1
+                sse = 'data: ' + json.dumps({'choices': [{'delta': {'content': '{"modules": [{"n": 3, "activities": ['}, 'finish_reason': None}]}) + '\n\n'
+                sse += 'data: ' + json.dumps({'choices': [{'delta': {}, 'finish_reason': 'length'}]}) + '\n\ndata: [DONE]\n\n'
+                return await route.fulfill(status=200, headers={'content-type': 'text/event-stream'}, body=sse)
             ns = [int(x) for x in re.findall(r'"n":(\d+),"title"', prompt.split('Plan these modules now:')[1].replace(' ', ''))]
             out = {'modules': [mod(n) for n in ns]}
         elif 'Write the module objectives' in prompt:
@@ -74,7 +89,8 @@ async def main():
             sse = ''.join('data: ' + json.dumps({'choices': [{'delta': {'content': x}, 'finish_reason': None}]}) + '\n\n' for x in parts)
             if CUT and calls['stream'] == 1:
                 return await route.fulfill(status=200, headers={'content-type': 'text/event-stream'}, body=sse[: len(sse) // 2])
-            sse += 'data: ' + json.dumps({'choices': [{'delta': {}, 'finish_reason': 'stop'}]}) + '\n\ndata: [DONE]\n\n'
+            sse += 'data: ' + json.dumps({'choices': [{'delta': {}, 'finish_reason': 'stop'}]}) + '\n\n'
+            sse += 'data: ' + json.dumps({'choices': [], 'usage': {'prompt_tokens': 1000, 'completion_tokens': 500, 'total_tokens': 1500}}) + '\n\ndata: [DONE]\n\n'
             return await route.fulfill(status=200, headers={'content-type': 'text/event-stream'}, body=sse)
         await route.fulfill(json={'choices': [{'message': {'content': txt}, 'finish_reason': 'stop'}]})
     async with async_playwright() as p:
@@ -83,7 +99,7 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.route(re.compile(r'https://chat(-api)?\.tamu\.ai/.*'), handle)
         proj = {'version': 1, 'stage': 2, 'intake': INTAKE, 'prefilled': [], 'map': None, 'banner': None}
-        await pg.add_init_script(f"if(!sessionStorage.getItem('seeded')){{sessionStorage.setItem('seeded','1');localStorage.setItem('tcb.welcomed','1');localStorage.setItem('tcb.key','sk-test');localStorage.setItem('tcb.ai',JSON.stringify({{model:'test-model',working:'https://chat.tamu.ai/api'}}));localStorage.setItem('tcb.project.v1',{json.dumps(json.dumps(proj))});}}")
+        await pg.add_init_script(f"if(location.hostname==='localhost'&&!localStorage.getItem('tcb.testSeeded')){{localStorage.setItem('tcb.testSeeded','1');localStorage.setItem('tcb.welcomed','1');localStorage.setItem('tcb.key','sk-test');localStorage.setItem('tcb.ai',JSON.stringify({{model:'test-model',working:'https://chat.tamu.ai/api'}}));localStorage.setItem('tcb.project.v1',{json.dumps(json.dumps(proj))});}}")
         await pg.goto(APP); await pg.wait_for_timeout(200)
         await pg.click('nav.steps button[data-step="2"]')
         await pg.click('#btnDraft'); await pg.wait_for_selector('#btnResume:not(.hidden)', timeout=10000)
@@ -93,6 +109,7 @@ async def main():
         print('after error:', await pg.inner_text('#progStatus'))
         print('saved modules before resume:', await pg.evaluate("JSON.parse(localStorage.getItem('tcb.project.v1')).map.modules.filter(Boolean).length"))
         await pg.click('#btnResume'); await pg.wait_for_selector('#mapView.map', timeout=10000)
+        print('too-long replies:', calls.get('long', 0), '| status line:', await pg.inner_text('#mapView .row .status'))
         print('calls:', calls['n'], '| streamed:', calls['stream'], '| not streamed:', calls['plain'], '| sent to second address:', calls['second'])
         checks = await pg.inner_text('.checks'); print('CHECKS:\n' + checks)
         sched = await pg.inner_text('table:has(caption:text("Week-by-week schedule"))'); print('SCHEDULE:\n' + sched)
@@ -103,4 +120,6 @@ async def main():
         print('map shown after reload:', await pg.is_visible('#mapView'))
         print('page errors:', errs)
         await b.close()
+srv = serve()
 asyncio.run(main())
+srv.shutdown()
